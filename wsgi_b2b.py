@@ -1,30 +1,28 @@
 """
-WSGI wrapper que monkey-patcha server.build_lcx_sale para injetar
-saleOriginId, saleType e saleReferralType em toda venda criada pelo CVT Launcher.
+WSGI wrapper que monkey-patcha lcx_client.create_sale para injetar
+saleOriginId, saleType e saleReferralType em TODO payload enviado ao LCX.
 
-Setado via Procfile: gunicorn wsgi_b2b:app --bind 0.0.0.0:$PORT ...
+Patch aplicado no metodo create_sale do cliente (nao no build) para garantir
+que funciona independente de onde o payload foi gerado (CVT, Bokun, outros).
 
-Patch idempotente: se re-importado nao duplica wrapper.
+Setado via Railway startCommand: gunicorn wsgi_b2b:app --bind 0.0.0.0:$PORT ...
 """
 import server
 
 if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
-    _original_build_lcx_sale = server.build_lcx_sale
+    _original_create_sale = server.lcx_client.create_sale
 
-    def _patched_build_lcx_sale(parsed_email):
-        result = _original_build_lcx_sale(parsed_email)
-        # build_lcx_sale returns (sale_dict, codigo_lcx)
-        if isinstance(result, tuple) and len(result) == 2:
-            sale, codigo = result
-            if sale and isinstance(sale, dict):
-                sale['saleOriginId'] = 'sale_origin_civitatis'
-                sale['saleType'] = 'B2B'
-                sale['saleReferralType'] = 'NAO'
-            return sale, codigo
-        return result
+    def _patched_create_sale(sale_data):
+        if isinstance(sale_data, dict):
+            sale_data['saleOriginId'] = 'sale_origin_civitatis'
+            sale_data['saleType'] = 'B2B'
+            sale_data['saleReferralType'] = 'NAO'
+        return _original_create_sale(sale_data)
 
-    server.build_lcx_sale = _patched_build_lcx_sale
+    # Bind a instancia pra funcionar como bound method
+    import types
+    server.lcx_client.create_sale = _patched_create_sale
     server._CVT_B2B_PATCH_APPLIED = True
-    print('[CVT-B2B-PATCH] saleOriginId=sale_origin_civitatis, saleType=B2B, saleReferralType=NAO aplicado')
+    print('[CVT-B2B-PATCH v2] lcx_client.create_sale patcheado: saleOriginId=sale_origin_civitatis, saleType=B2B, saleReferralType=NAO')
 
 app = server.app
