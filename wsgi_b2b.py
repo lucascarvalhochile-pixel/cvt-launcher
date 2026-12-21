@@ -1,15 +1,39 @@
 """
-WSGI wrapper que blinda TODAS as libs de rede (direta e indireta) e adiciona watchdog.
+WSGI wrapper + watchdog em subprocess (nao afetado por GIL do main).
 """
 import imaplib
 import socket
 import requests
 import os
 import signal
+import subprocess
+import sys
 import threading
 import time
 
-# 1. IMAP timeout
+# ============================================================
+# 1. Spawna watchdog em PROCESSO SEPARADO (nao sofre GIL deadlock)
+# ============================================================
+_WATCHDOG_STARTED = os.environ.get('CVT_WATCHDOG_STARTED') == '1'
+
+if not _WATCHDOG_STARTED:
+    os.environ['CVT_WATCHDOG_STARTED'] = '1'
+    try:
+        _parent_pid = os.getpid()
+        _watchdog_proc = subprocess.Popen(
+            [sys.executable, 'watchdog_proc.py', str(_parent_pid)],
+            stdout=subprocess.DEVNULL,  # logs no proprio script
+            stderr=subprocess.STDOUT,
+            start_new_session=True,  # independente do processo gunicorn
+        )
+        print(f'[WATCHDOG-PROC] spawneado pid={_watchdog_proc.pid} parent={_parent_pid}', flush=True)
+    except Exception as e:
+        print(f'[WATCHDOG-PROC] falhou: {e}', flush=True)
+
+
+# ============================================================
+# 2. Monkey-patches de timeout em TODAS as libs
+# ============================================================
 _orig_IMAP4_SSL = imaplib.IMAP4_SSL
 
 class _IMAP4_SSL_Timeout(_orig_IMAP4_SSL):
@@ -20,11 +44,9 @@ class _IMAP4_SSL_Timeout(_orig_IMAP4_SSL):
 imaplib.IMAP4_SSL = _IMAP4_SSL_Timeout
 print('[IMAP-PATCH] timeout=30s')
 
-# 2. Socket default timeout
 socket.setdefaulttimeout(60)
 print('[SOCKET-PATCH] default=60s')
 
-# 3. requests
 _orig_session_request = requests.Session.request
 
 def _patched_session_request(self, method, url, **kwargs):
@@ -43,7 +65,6 @@ requests.api.request = _patched_api_request
 requests.request = _patched_api_request
 print('[REQUESTS-PATCH] timeout=30s')
 
-# 4. httplib2 (gspread usa esse por baixo em algumas versoes)
 try:
     import httplib2
     _orig_http_init = httplib2.Http.__init__
@@ -51,11 +72,10 @@ try:
         kwargs.setdefault('timeout', 30)
         return _orig_http_init(self, *args, **kwargs)
     httplib2.Http.__init__ = _patched_http_init
-    print('[HTTPLIB2-PATCH] Http default timeout=30s')
+    print('[HTTPLIB2-PATCH] timeout=30s')
 except ImportError:
-    print('[HTTPLIB2-PATCH] httplib2 nao instalado — ignorando')
+    pass
 
-# 5. urllib3 (via requests sao cobertos, mas se algo cria urllib3 direto nao estava)
 try:
     import urllib3
     _orig_urlopen = urllib3.PoolManager.urlopen
@@ -63,21 +83,14 @@ try:
         kwargs.setdefault('timeout', urllib3.util.Timeout(connect=10, read=30))
         return _orig_urlopen(self, method, url, **kwargs)
     urllib3.PoolManager.urlopen = _patched_urlopen
-    print('[URLLIB3-PATCH] PoolManager timeout aplicado')
+    print('[URLLIB3-PATCH] timeout aplicado')
 except Exception as e:
     print(f'[URLLIB3-PATCH] erro: {e}')
 
-# 6. google.auth / googleapiclient se existirem (gspread em versoes novas)
-try:
-    import google.auth.transport.requests as gatr
-    _orig_gatr_request = gatr.Request.__call__
-    def _patched_gatr_request(self, url, method='GET', body=None, headers=None, timeout=30, **kwargs):
-        return _orig_gatr_request(self, url, method=method, body=body, headers=headers, timeout=timeout, **kwargs)
-    gatr.Request.__call__ = _patched_gatr_request
-    print('[GOOGLE-AUTH-PATCH] Request timeout=30s')
-except Exception as e:
-    print(f'[GOOGLE-AUTH-PATCH] nao aplicado: {e}')
 
+# ============================================================
+# 3. Import server e patch create_sale
+# ============================================================
 import server
 from datetime import datetime
 from flask import jsonify
@@ -97,39 +110,9 @@ if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
     print('[CVT-B2B-PATCH v2] create_sale patch OK')
 
 
-# WATCHDOG: mata processo se scan preso >8min (Railway relanca).
-WATCHDOG_MAX_SECONDS = int(os.environ.get('WATCHDOG_MAX_SECONDS', '480'))
-WATCHDOG_CHECK_INTERVAL = 60
-
-def _watchdog_worker():
-    print(f'[WATCHDOG] Iniciado. Mata processo se scan preso >{WATCHDOG_MAX_SECONDS}s')
-    time.sleep(180)  # grace
-    while True:
-        try:
-            status = server.auto_scan_status
-            running = status.get('running', False)
-            last_run_str = status.get('last_run')
-            if running and last_run_str:
-                try:
-                    last_run = datetime.fromisoformat(last_run_str)
-                    age = (datetime.now() - last_run).total_seconds()
-                    if age > WATCHDOG_MAX_SECONDS:
-                        print(f'[WATCHDOG] Scan preso ha {int(age)}s — matando processo')
-                        import sys; sys.stdout.flush(); sys.stderr.flush()
-                        os.kill(os.getpid(), signal.SIGTERM)
-                        time.sleep(10)
-                        os.kill(os.getpid(), signal.SIGKILL)
-                except Exception as e:
-                    print(f'[WATCHDOG] parse error: {e}')
-        except Exception as e:
-            print(f'[WATCHDOG] loop error: {e}')
-        time.sleep(WATCHDOG_CHECK_INTERVAL)
-
-_watchdog_thread = threading.Thread(target=_watchdog_worker, daemon=True)
-_watchdog_thread.start()
-print(f'[WATCHDOG] lancado (max {WATCHDOG_MAX_SECONDS}s, grace 180s)')
-
-
+# ============================================================
+# 4. Endpoints admin (fallback caso o subprocess watchdog nao dispare)
+# ============================================================
 @server.app.route('/admin/trigger-scan', methods=['GET', 'POST'])
 def admin_trigger_scan():
     server.auto_scan_status['running'] = False
@@ -141,7 +124,7 @@ def admin_trigger_scan():
 def admin_scan_health():
     last_run = server.auto_scan_status.get('last_run')
     if not last_run:
-        return jsonify({'healthy': False, 'reason': 'never_ran', 'status': server.auto_scan_status})
+        return jsonify({'healthy': False, 'reason': 'never_ran', 'seconds_since_last_run': 999999, 'status': server.auto_scan_status})
     try:
         dt = datetime.fromisoformat(last_run)
         age = (datetime.now() - dt).total_seconds()
@@ -149,16 +132,15 @@ def admin_scan_health():
         return jsonify({
             'healthy': healthy,
             'seconds_since_last_run': int(age),
-            'watchdog_max_seconds': WATCHDOG_MAX_SECONDS,
             'status': server.auto_scan_status,
         })
     except Exception as e:
-        return jsonify({'healthy': False, 'reason': str(e), 'status': server.auto_scan_status})
+        return jsonify({'healthy': False, 'reason': str(e), 'seconds_since_last_run': 999999, 'status': server.auto_scan_status})
 
 
 @server.app.route('/admin/force-restart', methods=['POST'])
 def admin_force_restart():
-    import sys; sys.stdout.flush(); sys.stderr.flush()
+    sys.stdout.flush(); sys.stderr.flush()
     threading.Thread(target=lambda: (time.sleep(1), os.kill(os.getpid(), signal.SIGTERM)), daemon=True).start()
     return jsonify({'ok': True, 'msg': 'processo morto em 1s'})
 
