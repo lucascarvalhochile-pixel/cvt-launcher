@@ -1411,6 +1411,9 @@ def build_lcx_sale(parsed_email):
         "payments": payments,
         "participants": participants,
         "notes": notes,
+        "saleOriginId": "sale_origin_civitatis",
+        "saleType": "B2B",
+        "saleReferralType": "NAO",
     }
 
     # DEBUG: log build details so we can inspect what was sent to create_sale
@@ -2246,6 +2249,9 @@ def auto_scan_worker():
                                 "dietaryRestrictionLabel": [],
                             } for p in passengers] or [{"name": customer_name, "cpfPassport": "", "whatsapp": "", "dietaryRestrictionLabel": []}],
                             "notes": f"Reserva Bokun #{cc} | Canal: {channel} | Liquido: R$ {net_price:.2f} | Pax: {n_pax}",
+                            "saleOriginId": "sale_origin_bokun",
+                            "saleType": "B2B",
+                            "saleReferralType": "NAO",
                         }
                         res = lcx_client.create_sale(sale_data)
                         if res and res.get("ok"):
