@@ -1,39 +1,17 @@
 """
-WSGI wrapper + watchdog em subprocess (nao afetado por GIL do main).
+WSGI wrapper: monkey-patches de timeout + watchdog thread interno.
+Subprocess watchdog removido por causar crash loop.
 """
 import imaplib
 import socket
 import requests
 import os
 import signal
-import subprocess
 import sys
 import threading
 import time
 
-# ============================================================
-# 1. Spawna watchdog em PROCESSO SEPARADO (nao sofre GIL deadlock)
-# ============================================================
-_WATCHDOG_STARTED = os.environ.get('CVT_WATCHDOG_STARTED') == '1'
-
-if not _WATCHDOG_STARTED:
-    os.environ['CVT_WATCHDOG_STARTED'] = '1'
-    try:
-        _parent_pid = os.getpid()
-        _watchdog_proc = subprocess.Popen(
-            [sys.executable, 'watchdog_proc.py', str(_parent_pid)],
-            stdout=subprocess.DEVNULL,  # logs no proprio script
-            stderr=subprocess.STDOUT,
-            start_new_session=True,  # independente do processo gunicorn
-        )
-        print(f'[WATCHDOG-PROC] spawneado pid={_watchdog_proc.pid} parent={_parent_pid}', flush=True)
-    except Exception as e:
-        print(f'[WATCHDOG-PROC] falhou: {e}', flush=True)
-
-
-# ============================================================
-# 2. Monkey-patches de timeout em TODAS as libs
-# ============================================================
+# Timeouts em toda lib de rede
 _orig_IMAP4_SSL = imaplib.IMAP4_SSL
 
 class _IMAP4_SSL_Timeout(_orig_IMAP4_SSL):
@@ -42,10 +20,10 @@ class _IMAP4_SSL_Timeout(_orig_IMAP4_SSL):
         super().__init__(*args, **kwargs)
 
 imaplib.IMAP4_SSL = _IMAP4_SSL_Timeout
-print('[IMAP-PATCH] timeout=30s')
+print('[IMAP-PATCH] timeout=30s', flush=True)
 
 socket.setdefaulttimeout(60)
-print('[SOCKET-PATCH] default=60s')
+print('[SOCKET-PATCH] default=60s', flush=True)
 
 _orig_session_request = requests.Session.request
 
@@ -63,7 +41,7 @@ def _patched_api_request(method, url, **kwargs):
 
 requests.api.request = _patched_api_request
 requests.request = _patched_api_request
-print('[REQUESTS-PATCH] timeout=30s')
+print('[REQUESTS-PATCH] timeout=30s', flush=True)
 
 try:
     import httplib2
@@ -72,7 +50,7 @@ try:
         kwargs.setdefault('timeout', 30)
         return _orig_http_init(self, *args, **kwargs)
     httplib2.Http.__init__ = _patched_http_init
-    print('[HTTPLIB2-PATCH] timeout=30s')
+    print('[HTTPLIB2-PATCH] timeout=30s', flush=True)
 except ImportError:
     pass
 
@@ -83,14 +61,11 @@ try:
         kwargs.setdefault('timeout', urllib3.util.Timeout(connect=10, read=30))
         return _orig_urlopen(self, method, url, **kwargs)
     urllib3.PoolManager.urlopen = _patched_urlopen
-    print('[URLLIB3-PATCH] timeout aplicado')
+    print('[URLLIB3-PATCH] timeout aplicado', flush=True)
 except Exception as e:
-    print(f'[URLLIB3-PATCH] erro: {e}')
+    print(f'[URLLIB3-PATCH] erro: {e}', flush=True)
 
 
-# ============================================================
-# 3. Import server e patch create_sale
-# ============================================================
 import server
 from datetime import datetime
 from flask import jsonify
@@ -107,12 +82,35 @@ if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
 
     server.lcx_client.create_sale = _patched_create_sale
     server._CVT_B2B_PATCH_APPLIED = True
-    print('[CVT-B2B-PATCH v2] create_sale patch OK')
+    print('[CVT-B2B-PATCH v2] create_sale patch OK', flush=True)
 
 
-# ============================================================
-# 4. Endpoints admin (fallback caso o subprocess watchdog nao dispare)
-# ============================================================
+# Watchdog em thread daemon (fallback — pode travar junto com GIL)
+WATCHDOG_MAX_SECONDS = int(os.environ.get('WATCHDOG_MAX_SECONDS', '480'))
+
+def _watchdog_thread():
+    time.sleep(180)  # grace
+    while True:
+        try:
+            status = server.auto_scan_status
+            last_run_str = status.get('last_run')
+            if status.get('running') and last_run_str:
+                dt = datetime.fromisoformat(last_run_str)
+                age = (datetime.now() - dt).total_seconds()
+                if age > WATCHDOG_MAX_SECONDS:
+                    print(f'[WATCHDOG-THREAD] scan preso {int(age)}s — SIGTERM', flush=True)
+                    sys.stdout.flush(); sys.stderr.flush()
+                    os.kill(os.getpid(), signal.SIGTERM)
+                    time.sleep(10)
+                    os.kill(os.getpid(), signal.SIGKILL)
+        except Exception as e:
+            print(f'[WATCHDOG-THREAD] err: {e}', flush=True)
+        time.sleep(60)
+
+threading.Thread(target=_watchdog_thread, daemon=True).start()
+print(f'[WATCHDOG-THREAD] start max={WATCHDOG_MAX_SECONDS}s', flush=True)
+
+
 @server.app.route('/admin/trigger-scan', methods=['GET', 'POST'])
 def admin_trigger_scan():
     server.auto_scan_status['running'] = False
