@@ -20,7 +20,6 @@ import json
 import os
 import re
 import sys
-import time
 import requests
 from datetime import datetime, timezone, timedelta
 
@@ -126,6 +125,27 @@ def _criada_em(b):
     return None
 
 
+def _dinheiro(v):
+    """Aceita numero, texto ou {"amount": "10.00", "currency": "BRL"}."""
+    if isinstance(v, dict):
+        v = v.get("amount")
+    try:
+        return round(float(v or 0), 2)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def forma(o, nivel=0):
+    """So os nomes dos campos (sem dado de cliente), para diagnostico no log."""
+    if isinstance(o, dict):
+        if nivel >= 3:
+            return "{..}"
+        return {k: forma(v, nivel + 1) for k, v in o.items() if k not in ("customer", "passengers", "answers")}
+    if isinstance(o, list):
+        return [forma(o[0], nivel + 1)] if o else []
+    return type(o).__name__
+
+
 def ler_itens(b):
     """Passeios validos da reserva, aceitando os dois formatos da API."""
     itens = []
@@ -141,14 +161,14 @@ def ler_itens(b):
             "codigo": BOKUN_TO_LCX.get(pid, ""),
             "data": _ms_para_data(pb.get("startDate")) or _ms_para_data(pb.get("startDateTime")),
             "pax": int(pax),
-            "preco": round(float(pb.get("totalPrice") or 0), 2),
+            "preco": _dinheiro(pb.get("totalPrice")) or _dinheiro(pb.get("totalPriceAsMoney")),
         })
     return itens
 
 
 def problemas(b, itens):
     p = []
-    if str(b.get("status") or "").upper() != "CONFIRMED":
+    if b.get("status") and str(b["status"]).upper() != "CONFIRMED":
         p.append(f"status={b.get('status')}")
     if str(b.get("currency") or "").upper() != "BRL":
         p.append(f"moeda={b.get('currency')}")
@@ -225,7 +245,9 @@ def montar_venda(b, itens):
         "participants": [{"name": nome, "email": cli.get("email") or "", "cpfPassport": "",
                           "whatsapp": fone, "dietaryRestrictionLabel": []}],
         "notes": " | ".join(notas),
-        "saleOriginId": "sale_origin_bokun", "saleType": "B2B", "saleReferralType": "NAO",
+        # LCX nao tem origem Viator/Bokun; o canal vai nas observacoes
+        "saleOriginId": "sale_origin_getyourguide" if "getyourguide" in canal.lower().replace(" ", "") else "sale_origin_b2b_agencia_parceira",
+        "saleType": "B2B", "saleReferralType": "NAO",
     }
 
 
@@ -243,13 +265,14 @@ def processar(reservas):
         criada = _criada_em(b)
         resumo = "; ".join(f"{i['pid']}>{i['codigo']} {i['data']} {i['pax']}pax R${i['preco']}" for i in itens)
         if criada is None or criada < corte or ensaio_geral:
-            _uma_vez(cc, f"[BOKUN][ENSAIO] #{cc} criada={criada} {resumo} problemas={prob} campos={sorted(b.keys())}")
+            _uma_vez(cc, f"[BOKUN][ENSAIO] #{cc} criada={criada} {resumo} problemas={prob}")
+            _uma_vez("forma", f"[BOKUN][FORMA] {json.dumps(forma(b))[:3500]}")
             continue
         n["novas"] += 1
         if prob:
             n["barradas"] += 1
             _uma_vez(cc + str(prob), f"[BOKUN][ATENCAO] #{cc} NAO lancada: {prob} {resumo}")
-            if str(b.get("status") or "").upper() == "CONFIRMED" and ("a" + cc) not in _avisadas:
+            if itens and ("a" + cc) not in _avisadas:
                 _avisadas.add("a" + cc)
                 _srv().record_alert("BOKUN_BARRADA", f"Reserva Bokun #{cc} precisa de lancamento manual", str(prob))
             continue
@@ -260,7 +283,10 @@ def processar(reservas):
             n["ja"] += 1
             continue
         _tentativas[cc] = _tentativas.get(cc, 0) + 1
-        res = lcx.create_sale(montar_venda(b, itens)) or {}
+        # metodo da classe: o wsgi_b2b troca o da instancia e carimba origem Civitatis
+        res = type(lcx).create_sale(lcx, montar_venda(b, itens)) or {}
+        if re.search(r'"success"\s*:\s*false', str(res.get("response") or "")):
+            res = {"success": False, "error": res.get("response")}
         if res.get("success"):
             _feitas.add(cc)
             n["lancadas"] += 1
