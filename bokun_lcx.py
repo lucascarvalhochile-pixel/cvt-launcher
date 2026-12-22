@@ -19,7 +19,6 @@ MAX_TENTATIVAS = 2
 # Passeio da Bokun -> (codigo no LCX, id no LCX, pais, destino). Lido do catalogo do LCX em 22/12/2026.
 # Fora da lista de proposito (reserva fica barrada e vai para lancamento manual):
 #   1237833 Casillero noite e 1237842 Isla Mujeres: nao existem no catalogo do LCX
-#   1237835 Quadriciclo 7 Cores: LCX tem 1 pessoa, 2 pessoas e com Valle Vermelho
 #   1237848 Canal Beagle: LCX separa verao e inverno
 PASSEIOS = {
     "1237764": ('CHISAN035', 'cml8ned4300509k4lqqgqs5ad', 'Chile', 'Santiago'),  # Andes Panorâmico
@@ -43,6 +42,7 @@ PASSEIOS = {
     "1237827": ('CHISAN116', 'cml8ner2v00et9k4lqd6ew0cp', 'Chile', 'Santiago'),  # Vinícola Undurraga - Tarde
     "1237828": ('CHIATA016', 'cml8ne9rm002j9k4lz6rqdqxp', 'Chile', 'Atacama'),  # Tour Astronômico
     "1237832": ('CHISAN110', 'cml8nepyw00dz9k4lurehxd10', 'Chile', 'Santiago'),  # Vinícola Concha y Toro Marqués - Manhã
+    "1237835": ('PERCUS015', 'cml8r0wup00199kx7bltbasyz', 'Peru', 'Cusco'),  # Quadriciclo Montanha 7 Cores - 1 Pessoa
     "1237836": ('2951', 'cmox737ur002pjv04ox9wzs0a', 'Chile', 'Santiago'),  # Sunset Infinitum Valle Nevado
     "1237837": ('CHISAN040', 'cml8nedwh005j9k4l6utz7pzo', 'Chile', 'Santiago'),  # Cajón Del Maipo, Embalse El Yeso e Termas de Colina
     "1237839": ('CHIATA010', 'cml8ne8o4001p9k4ldhy918zw', 'Chile', 'Atacama'),  # Lagunas Escondidas de Baltinache - Manhã
@@ -61,8 +61,18 @@ PASSEIOS = {
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
-# Tarifa diferente dentro do mesmo produto: so aceita a tarifa principal
-TARIFA_SO_MANUAL = {"1237754": ("confort", "panor")}
+# Machu Picchu tem 2 tarifas: classico (R$ 2527) e panoramico com entrada (R$ 2867 adulto, 2597 crianca)
+PANORAMICO = ("PERCUS007", 'cml8r0vjc000l9kx7wcarbqpo', "Peru", "Cusco")
+
+
+def passeio_lcx(pid, tarifa, preco, pax):
+    """(codigo, id, pais, destino) ou None. Sem nome da tarifa, preco acima do classico nao e lancado."""
+    if pid == "1237754":
+        if "panor" in tarifa or "confort" in tarifa:
+            return PANORAMICO
+        if "classic" not in tarifa and pax and preco / pax > 2540:
+            return None
+    return PASSEIOS.get(pid)
 
 _feitas = set()
 _tentativas = {}
@@ -164,14 +174,16 @@ def ler_itens(b):
         pid = str(prod.get("id") or pb.get("productId") or pb.get("activityId") or "")
         pax = pb.get("totalParticipants") or len(pb.get("passengers") or []) or 0
         tarifa = str(pb.get("rateTitle") or (pb.get("rate") or {}).get("title") or "").lower()
-        tarifa_manual = any(t in tarifa for t in TARIFA_SO_MANUAL.get(pid, ()))
+        preco = _preco_do_item(pb, pid, faturas, n, len(todos))
+        lcx = passeio_lcx(pid, tarifa, preco, int(pax))
         itens.append({
             "pid": pid,
             "titulo": prod.get("title") or pb.get("title") or "",
-            "codigo": "" if tarifa_manual else BOKUN_TO_LCX.get(pid, ""),
+            "lcx": lcx,
+            "codigo": lcx[0] if lcx else "",
             "data": _ms_para_data(pb.get("startDate")) or _ms_para_data(pb.get("startDateTime")),
             "pax": int(pax),
-            "preco": _preco_do_item(pb, pid, faturas, n, len(todos)),
+            "preco": preco,
         })
     return itens
 
@@ -222,7 +234,7 @@ def montar_venda(b, itens):
     canal = (b.get("channel") or {}).get("title") or (b.get("agent") or {}).get("title") or "Bokun"
     out = []
     for i in itens:
-        _, tid, pais, cidade = PASSEIOS[i["pid"]]
+        _, tid, pais, cidade = i["lcx"]
         item = {"country": pais, "city": cidade, "tourName": i["titulo"] or i["codigo"],
                 "priceTier": "ADULT", "numberOfPeople": i["pax"], "tourDate": i["data"],
                 "price": i["preco"], "isGift": False}
