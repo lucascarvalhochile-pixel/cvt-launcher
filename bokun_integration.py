@@ -1,32 +1,33 @@
 """
-Bókun → LCX Integration Module for CVT Launcher
+Bokun -> LCX (Viator, GetYourGuide via Bokun, site).
 
-Pollers Bókun bookings via API REST (HMAC-signed) and creates sales in LCX
-using the same dedup/login logic as Civitatis flow.
+Roda dentro do auto-scan do server.py, que chama BokunClient.list_recent_bookings().
+Desde 22/12/2026 essa chamada faz o trabalho inteiro aqui e devolve [], para o laco
+antigo do server.py nao lancar nada (ele nao reconhecia as proprias vendas e
+recriaria a mesma reserva a cada 5 minutos).
 
-Configuration via env vars:
-- BOKUN_ACCESS_KEY
-- BOKUN_SECRET_KEY
-- BOKUN_VENDOR_ID (141976)
-
-Usage in server.py:
-    from bokun_integration import BokunClient, BOKUN_TO_LCX, build_lcx_sale_from_bokun
-    
-    bokun = BokunClient(os.environ["BOKUN_ACCESS_KEY"], os.environ["BOKUN_SECRET_KEY"])
-    for booking in bokun.list_recent_bookings(since_minutes=10):
-        if lcx_client.booking_exists(f"BKN{booking['confirmationCode']}"):
-            continue
-        sale = build_lcx_sale_from_bokun(booking, lcx_client)
-        lcx_client.create_sale(sale)
+Travas:
+- so lanca reserva criada depois de BOKUN_CUTOFF; as antigas so aparecem em log de ensaio
+- so CONFIRMED, em BRL, com passeio mapeado, data, pax e preco
+- procura no LCX por "*bkn* #CODIGO" e pelo codigo da OTA; na duvida, nao lanca
+- no maximo 2 tentativas por reserva
+Desliga com BOKUN_OFF=1. So ensaio com BOKUN_ENSAIO=1.
 """
 import hmac
 import hashlib
 import base64
 import json
+import os
+import re
+import sys
+import time
 import requests
 from datetime import datetime, timezone, timedelta
 
 BOKUN_API_BASE = "https://api.bokun.io"
+BOKUN_CUTOFF = os.environ.get("BOKUN_CUTOFF", "2026-12-22T20:00:00+00:00")
+JANELA_DIAS = 7
+MAX_TENTATIVAS = 2
 
 # Mapping Bokun activity_id -> LCX tour code
 # Updated 2026-06-22 after Phase 1+2+3 (40 tours)
@@ -78,6 +79,201 @@ BOKUN_TO_LCX = {
 }
 
 
+# Prefixos que o server.py nao conhece
+DESTINO_EXTRA = {
+    "PERPUN": ("Peru", "Puno"),
+    "ARGMEN": ("Argentina", "Mendoza"),
+    "ARGUSH": ("Argentina", "Ushuaia"),
+    "ARGBAR": ("Argentina", "Bariloche"),
+    "DOMSDQ": ("República Dominicana", "Punta Cana"),
+}
+
+_feitas = set()
+_tentativas = {}
+_avisadas = set()
+
+
+def _srv():
+    """server.py ja carregado (gunicorn server:app). Import tardio evita ciclo."""
+    return sys.modules.get("server") or sys.modules["__main__"]
+
+
+def _uma_vez(chave, msg):
+    if chave not in _avisadas:
+        _avisadas.add(chave)
+        print(msg)
+
+
+def _ms_para_data(v):
+    """Bokun manda epoch em ms (meia-noite UTC do dia do passeio) ou texto ISO."""
+    if isinstance(v, (int, float)) and v > 0:
+        return datetime.fromtimestamp(v / 1000, timezone.utc).strftime("%Y-%m-%d")
+    if isinstance(v, str) and re.match(r"\d{4}-\d{2}-\d{2}", v):
+        return v[:10]
+    return ""
+
+
+def _criada_em(b):
+    v = b.get("creationDate")
+    if isinstance(v, (int, float)) and v > 0:
+        return datetime.fromtimestamp(v / 1000, timezone.utc)
+    if isinstance(v, str):
+        try:
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return None
+
+
+def ler_itens(b):
+    """Passeios validos da reserva, aceitando os dois formatos da API."""
+    itens = []
+    for pb in b.get("productBookings") or b.get("activityBookings") or []:
+        if str(pb.get("status") or "CONFIRMED").upper() not in ("CONFIRMED", "ARRIVED"):
+            continue
+        prod = pb.get("product") or pb.get("activity") or {}
+        pid = str(prod.get("id") or pb.get("productId") or pb.get("activityId") or "")
+        pax = pb.get("totalParticipants") or len(pb.get("passengers") or []) or 0
+        itens.append({
+            "pid": pid,
+            "titulo": prod.get("title") or pb.get("title") or "",
+            "codigo": BOKUN_TO_LCX.get(pid, ""),
+            "data": _ms_para_data(pb.get("startDate")) or _ms_para_data(pb.get("startDateTime")),
+            "pax": int(pax),
+            "preco": round(float(pb.get("totalPrice") or 0), 2),
+        })
+    return itens
+
+
+def problemas(b, itens):
+    p = []
+    if str(b.get("status") or "").upper() != "CONFIRMED":
+        p.append(f"status={b.get('status')}")
+    if str(b.get("currency") or "").upper() != "BRL":
+        p.append(f"moeda={b.get('currency')}")
+    if not itens:
+        p.append("sem passeio valido")
+    for i in itens:
+        for campo in ("codigo", "data", "pax", "preco"):
+            if not i[campo]:
+                p.append(f"{campo} vazio (produto {i['pid'] or '?'})")
+    return p
+
+
+def _destino(codigo):
+    pais, cidade = _srv().tour_code_destino(codigo)
+    return (pais, cidade) if pais else DESTINO_EXTRA.get(codigo[:6], ("", ""))
+
+
+def existe_no_lcx(lcx, cc, externo=""):
+    """True se ja existe OU se nao deu pra conferir."""
+    if not lcx.logged_in and not lcx.login():
+        return True
+    base = _srv().LCX_BASE
+    try:
+        for termo in [cc] + ([externo] if len(externo) >= 6 else []):
+            r = lcx.session.get(f"{base}/dashboard/vendas", params={"search": termo},
+                                headers={"Accept": "text/html"}, timeout=20, allow_redirects=False)
+            if r.status_code != 200:
+                lcx.logged_in = False
+                print(f"[BOKUN] LCX HTTP {r.status_code} ao conferir #{cc}, nao lanco agora")
+                return True
+            tem_venda = re.search(r'href="/dashboard/vendas/cm[a-z0-9]+"', r.text)
+            if re.search(rf"\*bkn\*\s*#{re.escape(cc)}(?![\w-])", r.text, re.I) or (termo == externo and tem_venda):
+                return True
+    except Exception as e:
+        print(f"[BOKUN] erro ao conferir #{cc} no LCX: {type(e).__name__}, nao lanco agora")
+        return True
+    return False
+
+
+def montar_venda(b, itens):
+    cc = b["confirmationCode"]
+    cli = b.get("customer") or {}
+    nome = f"{cli.get('firstName') or ''} {cli.get('lastName') or ''}".strip() or "Cliente Bokun"
+    fone = cli.get("phoneNumber") or cli.get("mobile") or ""
+    externo = str(b.get("externalBookingReference") or "")
+    canal = (b.get("channel") or {}).get("title") or (b.get("agent") or {}).get("title") or "Bokun"
+    out, conferir = [], []
+    for i in itens:
+        pais, cidade = _destino(i["codigo"])
+        item = {"country": pais, "city": cidade, "tourName": i["titulo"] or i["codigo"],
+                "priceTier": "ADULT", "numberOfPeople": i["pax"], "tourDate": i["data"],
+                "price": i["preco"], "isGift": False}
+        tid = _srv()._resolve_tour_id(i["codigo"])
+        if tid:
+            item["tourId"] = tid
+        else:
+            conferir.append(i["codigo"])
+        out.append(item)
+    total = round(sum(i["preco"] for i in itens), 2)
+    datas = sorted(i["data"] for i in itens)
+    pax = max(i["pax"] for i in itens)
+    notas = [f"Reserva Bokun #{cc}", f"Canal: {canal}", f"Preco cheio: R$ {total:.2f}",
+             "Codigos: " + ", ".join(i["codigo"] for i in itens)]
+    if externo:
+        notas.append(f"Ref. da OTA: {externo}")
+    if conferir:
+        notas.append("CONFERIR PASSEIO: " + ", ".join(conferir))
+    return {
+        "customer": {"name": f"{nome} *bkn* #{cc}", "email": cli.get("email") or "", "cpfPassport": "", "whatsapp": fone},
+        "tripCountry": out[0]["country"], "tripCity": out[0]["city"], "meetingPoint": "",
+        "tripStartDate": datas[0], "tripEndDate": datas[-1], "numberOfPeople": pax,
+        "status": "PENDING", "items": out,
+        "payments": [{"method": "CASH", "amount": total, "status": "pending"}],
+        "participants": [{"name": nome, "email": cli.get("email") or "", "cpfPassport": "",
+                          "whatsapp": fone, "dietaryRestrictionLabel": []}],
+        "notes": " | ".join(notas),
+        "saleOriginId": "sale_origin_bokun", "saleType": "B2B", "saleReferralType": "NAO",
+    }
+
+
+def processar(reservas):
+    lcx = _srv().lcx_client
+    corte = datetime.fromisoformat(BOKUN_CUTOFF)
+    ensaio_geral = os.environ.get("BOKUN_ENSAIO") == "1"
+    n = dict(novas=0, lancadas=0, ja=0, barradas=0, erros=0)
+    for b in reservas:
+        cc = b.get("confirmationCode") or ""
+        if not cc or cc in _feitas:
+            continue
+        itens = ler_itens(b)
+        prob = problemas(b, itens)
+        criada = _criada_em(b)
+        resumo = "; ".join(f"{i['pid']}>{i['codigo']} {i['data']} {i['pax']}pax R${i['preco']}" for i in itens)
+        if criada is None or criada < corte or ensaio_geral:
+            _uma_vez(cc, f"[BOKUN][ENSAIO] #{cc} criada={criada} {resumo} problemas={prob} campos={sorted(b.keys())}")
+            continue
+        n["novas"] += 1
+        if prob:
+            n["barradas"] += 1
+            _uma_vez(cc + str(prob), f"[BOKUN][ATENCAO] #{cc} NAO lancada: {prob} {resumo}")
+            if str(b.get("status") or "").upper() == "CONFIRMED" and ("a" + cc) not in _avisadas:
+                _avisadas.add("a" + cc)
+                _srv().record_alert("BOKUN_BARRADA", f"Reserva Bokun #{cc} precisa de lancamento manual", str(prob))
+            continue
+        if _tentativas.get(cc, 0) >= MAX_TENTATIVAS:
+            n["erros"] += 1
+            continue
+        if existe_no_lcx(lcx, cc, str(b.get("externalBookingReference") or "")):
+            n["ja"] += 1
+            continue
+        _tentativas[cc] = _tentativas.get(cc, 0) + 1
+        res = lcx.create_sale(montar_venda(b, itens)) or {}
+        if res.get("success"):
+            _feitas.add(cc)
+            n["lancadas"] += 1
+            print(f"[BOKUN] #{cc} LANCADA no LCX")
+        else:
+            n["erros"] += 1
+            print(f"[BOKUN] #{cc} falhou ao criar: {str(res.get('error'))[:200]}")
+            if _tentativas[cc] >= MAX_TENTATIVAS:
+                _srv().record_alert("BOKUN_FALHOU", f"Reserva Bokun #{cc} nao entrou no LCX", str(res.get("error"))[:300])
+    print("[BOKUN] " + " ".join(f"{k}={v}" for k, v in n.items()) + f" total_lido={len(reservas)}")
+    return n
+
+
 class BokunClient:
     """Thin Bokun API client with HMAC-SHA1 signing."""
 
@@ -110,175 +306,33 @@ class BokunClient:
         r.raise_for_status()
         return r.json()
 
+    def buscar(self, dias=JANELA_DIAS):
+        agora = datetime.now(timezone.utc)
+        ini = agora - timedelta(days=dias)
+        faixa = {"from": int(ini.timestamp() * 1000), "to": int(agora.timestamp() * 1000)}
+        data = self._request("POST", "/booking.json/booking-search",
+                             {"creationDateRange": faixa, "page": 1, "pageSize": 100})
+        itens = data.get("items") or data.get("results") or []
+        if len(itens) >= 100:
+            print("[BOKUN][ATENCAO] 100 reservas na pagina, pode haver mais")
+        return itens
+
     def list_recent_bookings(self, since_minutes=10):
-        """List bookings created in last N minutes. Returns list of booking dicts."""
-        body = {
-            "creationDate": {
-                "from": int((datetime.now(timezone.utc) - timedelta(minutes=since_minutes)).timestamp() * 1000),
-                "to": int(datetime.now(timezone.utc).timestamp() * 1000),
-            },
-            "size": 100,
-        }
-        try:
-            data = self._request("POST", "/booking.json/booking-search", body)
-            return data.get("items", [])
-        except Exception as e:
-            print(f"[BOKUN] booking-search failed: {e}")
+        """Chamado pelo server.py. Processa tudo aqui e devolve [] de proposito."""
+        if os.environ.get("BOKUN_OFF") == "1":
             return []
-
-    def get_booking(self, booking_id):
-        """Fetch full booking detail by ID."""
-        return self._request("GET", f"/booking.json/{booking_id}")
-
-
-def build_lcx_sale_from_bokun(booking, lcx_client):
-    """
-    Convert a Bokun booking dict into LCX createSale payload.
-    Uses the same fields/structure as Civitatis flow.
-    """
-    # Extract booking essentials
-    confirmation_code = booking.get("confirmationCode", "")
-    customer = booking.get("customer", {}) or {}
-    customer_name = f"{customer.get('firstName', '')} {customer.get('lastName', '')}".strip() or "Cliente Bokun"
-    customer_email = customer.get("email", "")
-    customer_phone = customer.get("phoneNumber", "") or customer.get("mobile", "")
-
-    items_lcx = []
-    total_pax = 0
-    first_tour_date = None
-    first_country = "Chile"
-    first_city = "Santiago"
-    meeting_point = ""
-    participants = []
-    total_net_amount = 0.0
-
-    for pb in booking.get("productBookings", []):
-        activity = pb.get("activity", {}) or {}
-        bokun_activity_id = str(activity.get("id", ""))
-        lcx_code = BOKUN_TO_LCX.get(bokun_activity_id, "")
-        if not lcx_code:
-            print(f"[BOKUN] no LCX mapping for activity {bokun_activity_id} ({activity.get('title')})")
-            continue
-
-        tour_info = lcx_client.get_tour_by_code(lcx_code)
-        if not tour_info:
-            print(f"[BOKUN] LCX tour {lcx_code} not found")
-            continue
-
-        tour_date = pb.get("startDate") or pb.get("startDateTime", "")[:10]
-        if not first_tour_date:
-            first_tour_date = tour_date
-
-        passengers = pb.get("passengers", []) or []
-        n_pax = len(passengers) or pb.get("totalParticipants", 1)
-        total_pax += n_pax
-
-        net_price = (
-            pb.get("vendorPayoutAmount")
-            or pb.get("netPrice")
-            or pb.get("totalPrice", 0)
-        )
-        total_net_amount += float(net_price or 0)
-
-        if not meeting_point:
-            meeting_point = pb.get("meetingPoint", "") or pb.get("pickupPlace", "")
-
-        items_lcx.append({
-            "country": tour_info.get("country", first_country),
-            "city": tour_info.get("city", first_city),
-            "tourName": tour_info.get("name"),
-            "tourId": tour_info.get("id"),
-            "priceTier": "ADULT",
-            "numberOfPeople": n_pax,
-            "tourDate": tour_date,
-            "price": float(net_price or 0),
-            "isGift": False,
-        })
-
-        for p in passengers:
-            participants.append({
-                "name": f"{p.get('firstName', '')} {p.get('lastName', '')}".strip() or customer_name,
-                "cpfPassport": p.get("passportId", "") or p.get("nationalId", ""),
-                "whatsapp": p.get("phoneNumber", "") or customer_phone,
-                "dietaryRestrictionLabel": [],
-            })
-
-    if not items_lcx:
-        return None
-
-    channel = booking.get("channel", {}).get("title", "BOKUN")
-
-    return {
-        "customer": {
-            "name": f"{customer_name} *bkn* #{confirmation_code}",
-            "email": customer_email,
-            "cpfPassport": customer.get("passportId", "") or customer.get("nationalId", ""),
-            "whatsapp": customer_phone,
-        },
-        "tripCountry": items_lcx[0]["country"],
-        "tripCity": items_lcx[0]["city"],
-        "meetingPoint": meeting_point,
-        "tripStartDate": first_tour_date,
-        "tripEndDate": first_tour_date,
-        "numberOfPeople": total_pax,
-        "status": "CONFIRMED",
-        "items": items_lcx,
-        "payments": [{"method": "CASH", "amount": total_net_amount, "status": "paid"}],
-        "participants": participants or [{
-            "name": customer_name,
-            "cpfPassport": customer.get("passportId", ""),
-            "whatsapp": customer_phone,
-            "dietaryRestrictionLabel": [],
-        }],
-        "notes": (
-            f"Reserva Bokun #{confirmation_code} | Canal: {channel} | "
-            f"Total liquido: R$ {total_net_amount:.2f} | "
-            f"Pax: {total_pax}"
-        ),
-    }
-
-
-def poll_and_launch_bokun(lcx_client, launched_set, bokun=None, since_minutes=10):
-    """Main entry called from auto-scan thread."""
-    if bokun is None:
-        import os
-        bokun = BokunClient(
-            os.environ["BOKUN_ACCESS_KEY"],
-            os.environ["BOKUN_SECRET_KEY"],
-        )
-
-    bookings = bokun.list_recent_bookings(since_minutes=since_minutes)
-    found = len(bookings)
-    launched = skipped = errors = 0
-
-    for b in bookings:
-        cc = b.get("confirmationCode", "")
-        booking_key = f"BKN{cc}"
-        if booking_key in launched_set:
-            skipped += 1
-            continue
         try:
-            if lcx_client.booking_exists(booking_key):
-                skipped += 1
-                launched_set.add(booking_key)
-                continue
-        except Exception:
-            skipped += 1
-            continue
-
-        try:
-            sale = build_lcx_sale_from_bokun(b, lcx_client)
-            if not sale:
-                skipped += 1
-                continue
-            result = lcx_client.create_sale(sale)
-            if result and result.get("ok"):
-                launched += 1
-                launched_set.add(booking_key)
+            global _leitura_inicial
+            if _leitura_inicial:
+                # 1a volta: le o historico so para o log de ensaio
+                _leitura_inicial = False
+                reservas = self.buscar(dias=200)
             else:
-                errors += 1
+                reservas = self.buscar()
+            processar(reservas)
         except Exception as e:
-            print(f"[BOKUN] error processing #{cc}: {e}")
-            errors += 1
+            print(f"[BOKUN] busca falhou: {type(e).__name__}: {str(e)[:200]}")
+        return []
 
-    return found, launched, skipped, errors
+
+_leitura_inicial = True
