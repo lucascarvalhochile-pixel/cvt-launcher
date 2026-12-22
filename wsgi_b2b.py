@@ -6,6 +6,7 @@ import imaplib
 import socket
 import requests
 import os
+import re
 import signal
 import sys
 import threading
@@ -70,6 +71,33 @@ import server
 from datetime import datetime
 from flask import jsonify
 
+def _venda_ja_no_lcx(sale_data):
+    """Procura no LCX o numero da reserva Civitatis, mesmo sem a marca *cvt*
+    (o time lanca na mao sem ela). Devolve o id da venda, '' se nao existe,
+    ou 'erro' se nao deu para conferir."""
+    nome = str(((sale_data or {}).get('customer') or {}).get('name') or '')
+    m = re.search(r'\*cvt\*\s*#(\d{6,})\s*$', nome)
+    if not m:
+        return ''
+    num = m.group(1)
+    try:
+        r = server.lcx_client.session.get(
+            f'{server.LCX_BASE}/dashboard/vendas', params={'search': num},
+            headers={'Accept': 'text/html'}, timeout=20, allow_redirects=False)
+        if r.status_code != 200:
+            print(f'[TRAVA-DUP] #{num} LCX HTTP {r.status_code}, nao lanco agora', flush=True)
+            server.lcx_client.logged_in = False
+            return 'erro'
+        ids = re.findall(r'/dashboard/vendas/(cm[a-z0-9]+)', r.text)
+        if ids:
+            print(f'[TRAVA-DUP] #{num} ja esta no LCX (venda {ids[0]}), nao lanco de novo', flush=True)
+            return ids[0]
+        return ''
+    except Exception as e:
+        print(f'[TRAVA-DUP] #{num} erro {type(e).__name__}, nao lanco agora', flush=True)
+        return 'erro'
+
+
 if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
     _original_create_sale = server.lcx_client.create_sale
 
@@ -78,6 +106,11 @@ if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
             sale_data['saleOriginId'] = 'sale_origin_civitatis'
             sale_data['saleType'] = 'B2B'
             sale_data['saleReferralType'] = 'NAO'
+        ja = _venda_ja_no_lcx(sale_data)
+        if ja == 'erro':
+            return {'success': False, 'error': 'nao deu para conferir duplicidade no LCX, tenta no proximo scan'}
+        if ja:
+            return {'success': True, 'sale_id': ja, 'response': 'ja existia no LCX'}
         res = _original_create_sale(sale_data)
         try:
             resp = str((res or {}).get('response') or (res or {}).get('error') or '')
