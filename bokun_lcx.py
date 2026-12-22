@@ -16,63 +16,53 @@ from datetime import datetime, timezone
 BOKUN_CUTOFF = os.environ.get("BOKUN_CUTOFF", "2026-12-22T20:00:00+00:00")
 MAX_TENTATIVAS = 2
 
-# Mapping Bokun activity_id -> LCX tour code
-# Updated 2026-06-22 after Phase 1+2+3 (40 tours)
-BOKUN_TO_LCX = {
-    # Phase 1 - Originally imported
-    "1237764": "CHISAN035",   # Andes Panoramico
-    "1237777": "CHISAN106",   # Vina del Mar + Valparaiso
-    "1237753": "PERCUS002",   # City Tour Cusco
-    "1237754": "PERCUS001",   # Machu Picchu Classic (no Karina sheet code)
-    "1237756": "PERCUS003",   # Maras Moray Salineras (no Karina sheet code)
-    "1237757": "PERPUN001",   # Lago Titicaca (no Karina sheet code)
-    "1237758": "PERCUS005",   # Vinicunca Montanha 7 Cores
-    "1237759": "PERCUS020",   # Vale Sagrado dos Incas
-    "1237762": "PERLIM024",   # Ballestas + Huacachina
-    "1237763": "PERLIM025",   # City Tour Lima (no Karina sheet code)
-    # Phase 1 - New
-    "1237814": "CHISAN067",   # Portillo + Laguna del Inca
-    "1237815": "CHISAN107",   # Vinicola Alyan Family
-    "1237817": "CHISAN034",   # Parque Farellones
-    "1237818": "CHISAN061",   # Isla Negra + Algarrobo + Undurraga
-    "1237819": "CHISAN071",   # Safari Rancagua
-    "1237820": "CHISAN1682",  # Andes Full Day Valle Nevado
-    "1237824": "COLSAO079",   # Johnny Cay
-    "1237825": "CHISAN109",   # Concha y Toro Centro del Vino
-    "1237827": "CHISAN116",   # Vinicola Undurraga
-    "1237828": "CHIATA016",   # Tour Astronomico Atacama
-    # Phase 2
-    "1237832": "CHISAN110",   # Concha y Toro Marques
-    "1237833": "CHISAN111",   # Casillero del Diablo Noite
-    "1237835": "PERCUS010",   # Quadriciclo Montanha 7 Cores (no Karina code, custom)
-    "1237836": "CHISAN112",   # Sunset Infinitum Valle Nevado (no Karina code, custom)
-    "1237837": "CHISAN040",   # Cajon del Maipo + Yeso + Termas
-    "1237839": "CHIATA010",   # Lagunas Baltinache
-    "1237840": "CHIATA014",   # Termas de Puritama
-    "1237841": "ARGMEN001",   # Bodega Chandon Mendoza (no Karina code, custom)
-    "1237842": "MEXCAN001",   # Isla Mujeres Catamara (no Karina code, custom)
-    "1237843": "DOMSDQ001",   # Isla Saona Premium (no Karina code, custom)
-    # Phase 3
-    "1237844": "ARGBUE001",   # Buenos Aires City Tour (no Karina code, custom)
-    "1237845": "ARGBUE002",   # Tigre + Delta Classico (no Karina code, custom)
-    "1237846": "ARGBUE003",   # Delta del Tigre Premium (no Karina code, custom)
-    "1237847": "ARGUSH001",   # Ushuaia City Tour (no Karina code, custom)
-    "1237848": "ARGUSH002",   # Canal Beagle (no Karina code, custom)
-    "1237849": "MEXCAN002",   # Chichen Itza
-    "1237850": "MEXCAN003",   # Isla Contoy
-    "1237852": "DOMSDQ002",   # Isla Saona VIP
-    "1237853": "COLCAR025",   # Rosario Islands Cartagena
-    "1237854": "ARGBAR001",   # Cerro Tronador Bariloche
+# Passeio da Bokun -> (codigo no LCX, id no LCX, pais, destino). Lido do catalogo do LCX em 22/12/2026.
+# Fora da lista de proposito (reserva fica barrada e vai para lancamento manual):
+#   1237833 Casillero noite e 1237842 Isla Mujeres: nao existem no catalogo do LCX
+#   1237835 Quadriciclo 7 Cores: LCX tem 1 pessoa, 2 pessoas e com Valle Vermelho
+#   1237848 Canal Beagle: LCX separa verao e inverno
+PASSEIOS = {
+    "1237764": ('CHISAN035', 'cml8ned4300509k4lqqgqs5ad', 'Chile', 'Santiago'),  # Andes Panorâmico
+    "1237777": ('CHISAN106', 'cml8nep8r00df9k4lei6xvt1x', 'Chile', 'Santiago'),  # Viña del Mar e Valparaiso
+    "1237753": ('PERCUS002', 'cml8r0upo00069kx7lsmxfoib', 'Peru', 'Cusco'),  # City Tour Cusco - Manhã
+    "1237754": ('PERCUS006', 'cml8r0vdj000i9kx7fp35ec2v', 'Peru', 'Cusco'),  # Machu Picchu Clássico - Com Entrada
+    "1237756": ('6418', 'cmmjf3cq20001l804hb91xr48', 'Peru', 'Cusco'),  # Moray Maras
+    "1237757": ('6386', 'cmmjfond2000bl104mr1sbuv6', 'Peru', 'Cusco'),  # Lago Titicaca
+    "1237758": ('PERCUS010', 'cml8r0w0v000u9kx7sfwsyhfb', 'Peru', 'Cusco'),  # Montanha 7 Cores
+    "1237759": ('5951', 'cmmjg8sws0006l6049zwwvv5f', 'Peru', 'Cusco'),  # Super Valle Sagrado
+    "1237762": ('PERLIM024', 'cml8r0yc700209kx7byfz2dv4', 'Peru', 'Lima'),  # Islas Ballestas y Desierto Huacachina
+    "1237763": ('PERLIM023', 'cml8r0y6c001x9kx7v9fyehmy', 'Peru', 'Lima'),  # City Tour Lima - Manhã
+    "1237814": ('CHISAN067', 'cml8nehzu00829k4l0vlbn9p5', 'Chile', 'Santiago'),  # Portillo e Laguna del Inca
+    "1237815": ('CHISAN107', 'cml8nepfb00dk9k4l6esj09n2', 'Chile', 'Santiago'),  # Vinícola Alyan
+    "1237817": ('CHISAN034', 'cml8necyo004x9k4lur21w0iv', 'Chile', 'Santiago'),  # Andes Full Day - Farellones
+    "1237818": ('CHISAN061', 'cml8neh32007i9k4l552yvii5', 'Chile', 'Santiago'),  # Isla Negra, Algarrobo e Undurraga
+    "1237819": ('CHISAN071', 'cml8neiri008m9k4l4j2ndn2p', 'Chile', 'Santiago'),  # Safári Rancagua
+    "1237820": ('CHISAN1682', 'cmm45sdn10000kv04cpylicn1', 'Chile', 'Santiago'),  # Andes Full Day - Valle Nevado
+    "1237824": ('COLSAO079', 'cml8nou5i00av9kzcy2kdue2o', 'Colômbia', 'San Andres'),  # Passeio do Barco Johnny Cay e Aquário Natural
+    "1237825": ('CHISAN109', 'cml8nepsa00du9k4lc6lfn991', 'Chile', 'Santiago'),  # Vinícola Concha y Toro Centro del Vinho - Manhã
+    "1237827": ('CHISAN116', 'cml8ner2v00et9k4lqd6ew0cp', 'Chile', 'Santiago'),  # Vinícola Undurraga - Tarde
+    "1237828": ('CHIATA016', 'cml8ne9rm002j9k4lz6rqdqxp', 'Chile', 'Atacama'),  # Tour Astronômico
+    "1237832": ('CHISAN110', 'cml8nepyw00dz9k4lurehxd10', 'Chile', 'Santiago'),  # Vinícola Concha y Toro Marqués - Manhã
+    "1237836": ('2951', 'cmox737ur002pjv04ox9wzs0a', 'Chile', 'Santiago'),  # Sunset Infinitum Valle Nevado
+    "1237837": ('CHISAN040', 'cml8nedwh005j9k4l6utz7pzo', 'Chile', 'Santiago'),  # Cajón Del Maipo, Embalse El Yeso e Termas de Colina
+    "1237839": ('CHIATA010', 'cml8ne8o4001p9k4ldhy918zw', 'Chile', 'Atacama'),  # Lagunas Escondidas de Baltinache - Manhã
+    "1237840": ('CHIATA014', 'cml8ne9eg00299k4lgyswp6ry', 'Chile', 'Atacama'),  # Termas de Puritama - Manhã
+    "1237841": ('5444', 'cmme4o5tl0007jr04b8z3nshw', 'Argentina', 'Mendoza'),  # Picnic Gourmet e Visita Clássica a Vinicola Chandon
+    "1237843": ('9285', 'cmo0e6hyb0025l104y28z5l43', 'República Dominicana', 'Punta Cana'),  # Isla Saona Catamarán Premium
+    "1237844": ('6268', 'cmsw2zbmv000hj50bnjq0zoo4', 'Argentina', 'Buenos Aires'),  # City Tour Buenos Aires - Manhã
+    "1237845": ('ARGBUE074', 'cml8gzwhm00ah9kp01zqgrw7f', 'Argentina', 'Buenos Aires'),  # Tigre e Delta Clássico
+    "1237846": ('ARGBUE075', 'cml8gzwsr00am9kp0crbg27rc', 'Argentina', 'Buenos Aires'),  # Tigre e Delta Premium
+    "1237847": ('ARGUSH083', 'cml8gzz7e00bq9kp0miy00u40', 'Argentina', 'Ushuaia'),  # City Tour trem turístico
+    "1237849": ('MEXCAN1004', 'cml8now7d00cb9kzcnmczm2is', 'México', 'Cancún'),  # Chichén Itzá
+    "1237850": ('MEXCAN1010', 'cml8nox2s00ct9kzchqt7t6jb', 'México', 'Cancún'),  # Isla Contoy e Isla Mujeres
+    "1237852": ('4607', 'cmmjmw49c0009l504ipxf5l6r', 'República Dominicana', 'Punta Cana'),  # Isla Saona VIP
+    "1237853": ('COLCAR045', 'cml8nontu00619kzcmm7esuzs', 'Colômbia', 'Cartagena'),  # Rosário Beach em Isla Grande, Ilhas do Rosário
+    "1237854": ('ARGBAR017', 'cml8gzd8c002c9kp01pe3plyt', 'Argentina', 'Bariloche'),  # Cerro Tronador e Geleira Negra
 }
+BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
-# Prefixos que o server.py nao conhece
-DESTINO_EXTRA = {
-    "PERPUN": ("Peru", "Puno"),
-    "ARGMEN": ("Argentina", "Mendoza"),
-    "ARGUSH": ("Argentina", "Ushuaia"),
-    "ARGBAR": ("Argentina", "Bariloche"),
-    "DOMSDQ": ("República Dominicana", "Punta Cana"),
-}
+# Tarifa diferente dentro do mesmo produto: so aceita a tarifa principal
+TARIFA_SO_MANUAL = {"1237754": ("confort", "panor")}
 
 _feitas = set()
 _tentativas = {}
@@ -173,10 +163,12 @@ def ler_itens(b):
         prod = pb.get("product") or pb.get("activity") or {}
         pid = str(prod.get("id") or pb.get("productId") or pb.get("activityId") or "")
         pax = pb.get("totalParticipants") or len(pb.get("passengers") or []) or 0
+        tarifa = str(pb.get("rateTitle") or (pb.get("rate") or {}).get("title") or "").lower()
+        tarifa_manual = any(t in tarifa for t in TARIFA_SO_MANUAL.get(pid, ()))
         itens.append({
             "pid": pid,
             "titulo": prod.get("title") or pb.get("title") or "",
-            "codigo": BOKUN_TO_LCX.get(pid, ""),
+            "codigo": "" if tarifa_manual else BOKUN_TO_LCX.get(pid, ""),
             "data": _ms_para_data(pb.get("startDate")) or _ms_para_data(pb.get("startDateTime")),
             "pax": int(pax),
             "preco": _preco_do_item(pb, pid, faturas, n, len(todos)),
@@ -197,11 +189,6 @@ def problemas(b, itens):
             if not i[campo]:
                 p.append(f"{campo} vazio (produto {i['pid'] or '?'})")
     return p
-
-
-def _destino(codigo):
-    pais, cidade = _srv().tour_code_destino(codigo)
-    return (pais, cidade) if pais else DESTINO_EXTRA.get(codigo[:6], ("", ""))
 
 
 def existe_no_lcx(lcx, cc, externo=""):
@@ -233,17 +220,13 @@ def montar_venda(b, itens):
     fone = cli.get("phoneNumber") or cli.get("mobile") or ""
     externo = str(b.get("externalBookingReference") or "")
     canal = (b.get("channel") or {}).get("title") or (b.get("agent") or {}).get("title") or "Bokun"
-    out, conferir = [], []
+    out = []
     for i in itens:
-        pais, cidade = _destino(i["codigo"])
+        _, tid, pais, cidade = PASSEIOS[i["pid"]]
         item = {"country": pais, "city": cidade, "tourName": i["titulo"] or i["codigo"],
                 "priceTier": "ADULT", "numberOfPeople": i["pax"], "tourDate": i["data"],
                 "price": i["preco"], "isGift": False}
-        tid = _srv()._resolve_tour_id(i["codigo"])
-        if tid:
-            item["tourId"] = tid
-        else:
-            conferir.append(i["codigo"])
+        item["tourId"] = tid
         out.append(item)
     total = round(sum(i["preco"] for i in itens), 2)
     datas = sorted(i["data"] for i in itens)
@@ -252,8 +235,6 @@ def montar_venda(b, itens):
              "Codigos: " + ", ".join(i["codigo"] for i in itens)]
     if externo:
         notas.append(f"Ref. da OTA: {externo}")
-    if conferir:
-        notas.append("CONFERIR PASSEIO: " + ", ".join(conferir))
     return {
         "customer": {"name": f"{nome} *bkn* #{cc}", "email": cli.get("email") or "", "cpfPassport": "", "whatsapp": fone},
         "tripCountry": out[0]["country"], "tripCity": out[0]["city"], "meetingPoint": "",
