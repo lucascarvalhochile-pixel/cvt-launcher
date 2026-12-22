@@ -78,7 +78,16 @@ if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
             sale_data['saleOriginId'] = 'sale_origin_civitatis'
             sale_data['saleType'] = 'B2B'
             sale_data['saleReferralType'] = 'NAO'
-        return _original_create_sale(sale_data)
+        res = _original_create_sale(sale_data)
+        try:
+            resp = str((res or {}).get('response') or (res or {}).get('error') or '')
+            if '"success":false' in resp.replace(' ', '') or not (res or {}).get('success'):
+                nome = str((sale_data.get('customer') or {}).get('name') or '')
+                num = nome.rsplit('#', 1)[-1] if '#' in nome else '?'
+                print(f'[LCX-RECUSOU] #{num} NAO entrou no LCX: {resp[:400]}', flush=True)
+        except Exception as e:
+            print(f'[LCX-RECUSOU] erro no log: {e}', flush=True)
+        return res
 
     server.lcx_client.create_sale = _patched_create_sale
     server._CVT_B2B_PATCH_APPLIED = True
