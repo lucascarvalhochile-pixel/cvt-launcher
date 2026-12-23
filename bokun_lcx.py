@@ -58,6 +58,7 @@ PASSEIOS = {
     "1237852": ('4607', 'cmmjmw49c0009l504ipxf5l6r', 'República Dominicana', 'Punta Cana'),  # Isla Saona VIP
     "1237853": ('COLCAR045', 'cml8nontu00619kzcmm7esuzs', 'Colômbia', 'Cartagena'),  # Rosário Beach em Isla Grande, Ilhas do Rosário
     "1237854": ('ARGBAR017', 'cml8gzd8c002c9kp01pe3plyt', 'Argentina', 'Bariloche'),  # Cerro Tronador e Geleira Negra
+    "1392402": ('PERCUS005', 'cml8r0v7m000f9kx7qlz37kng', 'Peru', 'Cusco'),  # Laguna Humantay
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
