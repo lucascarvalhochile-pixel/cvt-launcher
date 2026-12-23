@@ -81,6 +81,8 @@ PASSEIOS = {
     "1392947": ('ARGBAR047', 'cml8gznok006m9kp04v4seuov', 'Argentina', 'Bariloche'),  # San Martin de los Andes
     "1392952": ('9837', 'cmnnui0vh0006l704rxmupoh2', 'República Dominicana', 'Punta Cana'),  # City Tour Santo Domingo Premium
 }
+# Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
+PESSOAS_POR_VEICULO = {"1392925": 2}
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
 # Machu Picchu tem 2 tarifas: classico (R$ 2527) e panoramico com entrada (R$ 2867 adulto, 2597 crianca)
@@ -258,7 +260,7 @@ def montar_venda(b, itens):
     for i in itens:
         _, tid, pais, cidade = i["lcx"]
         item = {"country": pais, "city": cidade, "tourName": i["titulo"] or i["codigo"],
-                "priceTier": "ADULT", "numberOfPeople": i["pax"], "tourDate": i["data"],
+                "priceTier": "ADULT", "numberOfPeople": -(-i["pax"] // PESSOAS_POR_VEICULO.get(i["pid"], 1)), "tourDate": i["data"],
                 "price": i["preco"], "isGift": False}
         item["tourId"] = tid
         out.append(item)
