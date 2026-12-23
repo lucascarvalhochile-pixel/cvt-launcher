@@ -78,6 +78,8 @@ PASSEIOS = {
     "1392905": ('ARGBAR020', 'cml8gze3n002r9kp082gqk9mn', 'Argentina', 'Bariloche'),  # Circuito Chico (8h30 e 14h30)
     "1392925": ('4447', 'cmnngh0iu0007l404to1j5cyy', 'Peru', 'Cusco'),  # Quadriciclo 7 Cores 2 pessoas (preco por reserva)
     "1392934": ('COLSA6288', 'cmmdhfqgl0000l504dkemaiva', 'Colômbia', 'San Andres'),  # Parasail San Andres - Tarde
+    "1392947": ('ARGBAR047', 'cml8gznok006m9kp04v4seuov', 'Argentina', 'Bariloche'),  # San Martin de los Andes
+    "1392952": ('9837', 'cmnnui0vh0006l704rxmupoh2', 'República Dominicana', 'Punta Cana'),  # City Tour Santo Domingo Premium
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
