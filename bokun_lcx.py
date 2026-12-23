@@ -59,6 +59,8 @@ PASSEIOS = {
     "1237853": ('COLCAR045', 'cml8nontu00619kzcmm7esuzs', 'Colômbia', 'Cartagena'),  # Rosário Beach em Isla Grande, Ilhas do Rosário
     "1237854": ('ARGBAR017', 'cml8gzd8c002c9kp01pe3plyt', 'Argentina', 'Bariloche'),  # Cerro Tronador e Geleira Negra
     "1392402": ('PERCUS005', 'cml8r0v7m000f9kx7qlz37kng', 'Peru', 'Cusco'),  # Laguna Humantay
+    "1392407": ('6451', 'cmnxj8gip000gl504sa8ggp7u', 'Colômbia', 'San Andres'),  # Lancha Compartilhada
+    "1392408": ('CHIATA007', 'cml8ne7vk000y9k4lun8ltwsn', 'Chile', 'Atacama'),  # Geyser del Tatio
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
