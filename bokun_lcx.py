@@ -81,6 +81,11 @@ PASSEIOS = {
     "1392947": ('ARGBAR047', 'cml8gznok006m9kp04v4seuov', 'Argentina', 'Bariloche'),  # San Martin de los Andes
     "1392952": ('9837', 'cmnnui0vh0006l704rxmupoh2', 'República Dominicana', 'Punta Cana'),  # City Tour Santo Domingo Premium
     "1392966": ('ARGBAR015', 'cml8gzcod00229kp0owmvp3op', 'Argentina', 'Bariloche'),  # Villa la Angostura e Cerro Bayo
+    "1393228": ('CHIATA8219', 'cmm592p3y0000l104ka4r8fut', 'Chile', 'Atacama'),  # Termas de Puritama - Tarde
+    "1393229": ('CHIATA024', 'cml8neb7y003n9k4l7zxr6psv', 'Chile', 'Atacama'),  # Vulcao Cerro Toco
+    "1393230": ('ARGBAR027', 'cml8gzgpg003q9kp0shbi3iwy', 'Argentina', 'Bariloche'),  # Isla Victoria e Bosque de Arrayanes
+    "1393232": ('COLSAO5397', 'cmmdhwsjn000ll504j4u5wve8', 'Colômbia', 'San Andres'),  # Aquanautas - Tarde
+    "1393233": ('5298', 'cmnnu415v0001l7041qbd0pex', 'República Dominicana', 'Punta Cana'),  # Parasailing Punta Cana 2 pessoas (lanca pessoas reais)
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
 PESSOAS_POR_VEICULO = {"1392925": 2}
