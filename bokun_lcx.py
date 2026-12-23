@@ -80,6 +80,7 @@ PASSEIOS = {
     "1392934": ('COLSA6288', 'cmmdhfqgl0000l504dkemaiva', 'Colômbia', 'San Andres'),  # Parasail San Andres - Tarde
     "1392947": ('ARGBAR047', 'cml8gznok006m9kp04v4seuov', 'Argentina', 'Bariloche'),  # San Martin de los Andes
     "1392952": ('9837', 'cmnnui0vh0006l704rxmupoh2', 'República Dominicana', 'Punta Cana'),  # City Tour Santo Domingo Premium
+    "1392966": ('ARGBAR015', 'cml8gzcod00229kp0owmvp3op', 'Argentina', 'Bariloche'),  # Villa la Angostura e Cerro Bayo
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
 PESSOAS_POR_VEICULO = {"1392925": 2}
