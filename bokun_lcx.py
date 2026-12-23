@@ -64,6 +64,7 @@ PASSEIOS = {
     "1392451": ('COLCAR012', 'cml8nohqh001g9kzc8aypnms0', 'Colômbia', 'Cartagena'),  # City Tour Chiva - Manhã
     "1392452": ('CHIATA021', 'cml8neaof00389k4lryz2o214', 'Chile', 'Atacama'),  # Valle de la Luna e Pedra do Coyote
     "1392789": ('COLSAO065', 'cml8norlc008x9kzcrwba1dtp', 'Colômbia', 'San Andres'),  # Barco Pontón Compartilhado - Com almoço
+    "1392797": ('COLSAO063', 'cml8nor8b008n9kzcigoweul1', 'Colômbia', 'San Andres'),  # Aquanautas - Manhã
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
