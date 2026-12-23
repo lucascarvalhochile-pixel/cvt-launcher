@@ -67,6 +67,7 @@ PASSEIOS = {
     "1392797": ('COLSAO063', 'cml8nor8b008n9kzcigoweul1', 'Colômbia', 'San Andres'),  # Aquanautas - Manhã
     "1392829": ('COLCAR018', 'cml8noirl00269kzcfo1b253q', 'Colômbia', 'Cartagena'),  # Capri Beach Club - Classic
     "1392834": ('COLCAR020', 'cml8noj57002g9kzcdrmq6lef', 'Colômbia', 'Cartagena'),  # Isla Palma + San Bernardo
+    "1392840": ('COLCAR050', 'cml8nooqp006q9kzcnghq48tn', 'Colômbia', 'Cartagena'),  # Top 3 ilhas
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
