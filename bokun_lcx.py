@@ -71,6 +71,8 @@ PASSEIOS = {
     "1392844": ('COLCAR006', 'cml8nogsg000u9kzcwu0hsbfz', 'Colômbia', 'Cartagena'),  # Bora Bora Vip
     "1392849": ('COLCAR044', 'cml8nonko005s9kzc23qbena3', 'Colômbia', 'Cartagena'),  # Pao Pao Beach Club
     "1392852": ('COLSAO077', 'cml8notsi00al9kzczbodh47m', 'Colômbia', 'San Andres'),  # Parasail - Manhã
+    "1392859": ('CHIATA008', 'cml8ne85e00179k4lq6vqube0', 'Chile', 'Atacama'),  # Lagunas Altiplânicas e Piedras Rojas
+    "1392860": ('CHIATA009', 'cml8ne8es001g9k4l2bjrtx6a', 'Chile', 'Atacama'),  # Lagunas Cejar, Tebenquiche e Ojos del Salar
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
