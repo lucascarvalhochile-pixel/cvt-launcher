@@ -69,6 +69,7 @@ PASSEIOS = {
     "1392834": ('COLCAR020', 'cml8noj57002g9kzcdrmq6lef', 'Colômbia', 'Cartagena'),  # Isla Palma + San Bernardo
     "1392840": ('COLCAR050', 'cml8nooqp006q9kzcnghq48tn', 'Colômbia', 'Cartagena'),  # Top 3 ilhas
     "1392844": ('COLCAR006', 'cml8nogsg000u9kzcwu0hsbfz', 'Colômbia', 'Cartagena'),  # Bora Bora Vip
+    "1392849": ('COLCAR044', 'cml8nonko005s9kzc23qbena3', 'Colômbia', 'Cartagena'),  # Pao Pao Beach Club
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
