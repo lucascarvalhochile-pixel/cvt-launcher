@@ -73,6 +73,9 @@ PASSEIOS = {
     "1392852": ('COLSAO077', 'cml8notsi00al9kzczbodh47m', 'Colômbia', 'San Andres'),  # Parasail - Manhã
     "1392859": ('CHIATA008', 'cml8ne85e00179k4lq6vqube0', 'Chile', 'Atacama'),  # Lagunas Altiplânicas e Piedras Rojas
     "1392860": ('CHIATA009', 'cml8ne8es001g9k4l2bjrtx6a', 'Chile', 'Atacama'),  # Lagunas Cejar, Tebenquiche e Ojos del Salar
+    "1392892": ('1440', 'cmnnurtbe000al204gb19ywk2', 'República Dominicana', 'Punta Cana'),  # Scape Park
+    "1392902": ('9810', 'cmmjn15rs000el504rtgwi7d7', 'República Dominicana', 'Punta Cana'),  # Isla Catalina
+    "1392905": ('ARGBAR020', 'cml8gze3n002r9kp082gqk9mn', 'Argentina', 'Bariloche'),  # Circuito Chico (8h30 e 14h30)
 }
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
