@@ -1,5 +1,5 @@
 """
-Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 e 7), somados aos de bokun_lcx.py.
+Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 a 8), somados aos de bokun_lcx.py.
 Passeio novo entra aqui: id da Bokun -> (codigo no LCX, id no LCX, pais, destino).
 """
 import re
@@ -19,6 +19,38 @@ NOVOS = {
     "1394111": ("9475", "cmo38vb51001cjo04gygzsqet", "Peru", "Cusco"),  # Transfer OUT Cusco
     "1394112": ("1933", "cmmdpzde0000xjr04ixtczmm3", "Peru", "Lima"),  # Transfer IN Lima
     "1394113": ("5549", "cmmdq0qgr0015jr04mdsg52sq", "Peru", "Lima"),  # Transfer OUT Lima
+    "1394114": ("COLCAR029", "cml8nokss003p9kzc8jeni1i2", "Colômbia", "Cartagena"),  # Luxury Vip
+    "1394115": ("COLCAR027", "cml8nokfi003f9kzctpbp53ed", "Colômbia", "Cartagena"),  # Luxury Club
+    "1394116": ("COLCAR049", "cml8nook5006l9kzc36q6fhrx", "Colômbia", "Cartagena"),  # Sunset em Alto Mar - Yate Carrouzel
+    "1394117": ("COLCAR003", "cml8nog93000f9kzc013vndee", "Colômbia", "Cartagena"),  # Barco Pirata
+    "1394118": ("COLCAR047", "cml8noo6s006b9kzc0rr34fwl", "Colômbia", "Cartagena"),  # Rosário del Mar, Ilha Grande, Ilhas Rosário
+    "1394119": ("COLCAR030", "cml8nol07003u9kzco6ul5t5o", "Colômbia", "Cartagena"),  # Majagua, Ilha Grande Ilhas del Rosário
+    "1394120": ("COLCAR024", "cml8nojvu00309kzctk1iwy5b", "Colômbia", "Cartagena"),  # Jantar em Fênix Beach
+    "1394122": ("COLCAR025", "cml8nok2e00359kzczr3j9pjb", "Colômbia", "Cartagena"),  # Lizamar Beach Club
+    "1394124": ("COLCAR002", "cml8nog2k000a9kzcrbmmwgc3", "Colômbia", "Cartagena"),  # 5 Islas Vip + Plancton
+    "1394126": ("COLCAR055", "cml8noppv007j9kzcsnd8wx35", "Colômbia", "Cartagena"),  # Volcán del Totumo
+    "1394127": ("COLCAR009", "cml8nohar00179kzc3lphr4vk", "Colômbia", "Cartagena"),  # City Tour Climatizado - Manhã
+    "1394128": ("COLCAR010", "cml8nohg1001a9kzcoh2ig4pm", "Colômbia", "Cartagena"),  # City Tour Climatizado - Tarde
+    "1394129": ("PERCUS000", "cml8r0u9300009kx7np44n8cv", "Peru", "Cusco"),  # 7 Lagunas Ausangate
+    "1394130": ("PERCUS013", "cml8r0wiq00139kx7v3i2sojj", "Peru", "Cusco"),  # Pisac + Awanacancha
+    "1394131": ("PERCUS014", "cml8r0won00169kx7o1zs3iqm", "Peru", "Cusco"),  # Quadriciclo + Picnic com Lhamas
+    "1394132": ("PERCUS011", "cml8r0w6w000x9kx7iiwfx9yy", "Peru", "Lima"),  # Pachacamac + Barranco
+    "1394134": ("MEXCAN1014", "cml8noxny00d59kzcoxhanri9", "México", "Cancún"),  # Xcaret Plus
+    "1394135": ("MEXCAN1002", "cml8novwt00c59kzc856xn81u", "México", "Cancún"),  # ATV Xtreme Ziplines
+    "1394136": ("ARGUSH125", "cml8h0ca600hk9kp0kl5x66kf", "Argentina", "Ushuaia"),  # Trekking Laguna de Los Tempanos e Glaciar Vinciguerra - Verão
+    "1394137": ("1407", "cmq829tvo006hjv04nfa48csc", "México", "Cancún"),  # Royal Connection & Garrafon VIP - Premium
+    "1394138": ("8307", "cmqaxfxsv0003kk0bese2d0a7", "México", "Cancún"),  # Encounter & Garrafon - Interação Básica
+    "1394139": ("4704", "cmxg4t02m00bfmo011igcrvfr", "Colômbia", "Cartagena"),  # Beach Club Sabai
+    "1394140": ("9427", "cmoelz74b005el5047g5wvxd1", "Colômbia", "Cartagena"),  # Pa’Ue Beach Club
+    "1394143": ("3211", "cmvlel0dj0011kx08wlt1serh", "Colômbia", "Cartagena"),  # Club Ibbiza - Islas del Rosario
+    "1394144": ("1979", "cmouhmh6e0010l104bjwwm0xe", "Colômbia", "San Andres"),  # Night Paddle
+    "1394148": ("ARGBUE070", "cml8gzvcz009x9kp0hscf0uwl", "Argentina", "Buenos Aires"),  # Tango Piazzolla VIP
+    "1394146": ("CHISAN114", "cml8neqpi00ej9k4lpa1e7bpi", "Chile", "Santiago"),  # Vinícola Santa Rita - Manhã
+    "1394147": ("1679", "cmp4h7l3f000wl004514tb948", "Chile", "Santiago"),  # Vinícola Santa Rita - Tarde
+    "1394145": ("2696", "cmocxesqh000bjr04jzl10orc", "Colômbia", "Cartagena"),  # Aviário Nacional + Península de Barú
+    "1394142": ("ARGBUE062", "cml8gzt0q008t9kp0grv2xbrj", "Argentina", "Buenos Aires"),  # Entardecer Rio de La Plata
+    "1394123": ("6083", "cmrjglx250001kk0anlces5fc", "Argentina", "El Calafate"),  # Mini Trekking no Glaciar Perito Moreno
+    "1394125": ("9545", "cmrjgj1ql000vjy048fh0rlut", "Argentina", "El Calafate"),  # Full Day Torres del Paine
 }
 TRANSFERS = {"CHISAN080", "3338", "3608", "9475", "1933", "5549"}
 
