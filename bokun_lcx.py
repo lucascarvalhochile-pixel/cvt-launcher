@@ -86,6 +86,11 @@ PASSEIOS = {
     "1393230": ('ARGBAR027', 'cml8gzgpg003q9kp0shbi3iwy', 'Argentina', 'Bariloche'),  # Isla Victoria e Bosque de Arrayanes
     "1393232": ('COLSAO5397', 'cmmdhwsjn000ll504j4u5wve8', 'Colômbia', 'San Andres'),  # Aquanautas - Tarde
     "1393233": ('5298', 'cmnnu415v0001l7041qbd0pex', 'República Dominicana', 'Punta Cana'),  # Parasailing Punta Cana 2 pessoas (lanca pessoas reais)
+    "1393244": ('ARGBAR018', 'cml8gzdir002h9kp0g6wvbwft', 'Argentina', 'Bariloche'),  # Circuito Chico e Cerro Catedral
+    "1393245": ('ARGBUE060', 'cml8gzsdu008j9kp0z0tr9u6f', 'Argentina', 'Buenos Aires'),  # Colonia Imperdivel sem almoco + City Tour
+    "1393246": ('8483', 'cmqaxma560003jl0a1ql5st8e', 'México', 'Cancún'),  # Chichen Itza Classico com Ik-Kil e Suytun
+    "1393247": ('5379', 'cmnnqjc920010l704a46l9gch', 'República Dominicana', 'Punta Cana'),  # Coco Bongo Regular (dom, ter, qua, qui)
+    "1393254": ('7818', 'cmnnqlcff002hl704ythhh51o', 'República Dominicana', 'Punta Cana'),  # Coco Bongo Regular (sex e sab)
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
 PESSOAS_POR_VEICULO = {"1392925": 2}
