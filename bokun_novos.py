@@ -1,5 +1,5 @@
 """
-Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 a 10), somados aos de bokun_lcx.py.
+Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 a 12), somados aos de bokun_lcx.py.
 Passeio novo entra aqui: id da Bokun -> (codigo no LCX, id no LCX, pais, destino).
 """
 import re
@@ -57,6 +57,7 @@ NOVOS = {
     "1394181": ("COLCAR022", "cml8nojij002q9kzcy3c8j8gu", "Colômbia", "Cartagena"),  # Islabela Beach Club
     "1394182": ("7652", "cmmjfgwb60001l104wqnjecfr", "Peru", "Cusco"),  # Valle Sagrado + Moray e Maras + Conexão
     "1394183": ("ARGUSH083", "cml8gzz7e00bq9kp0miy00u40", "Argentina", "Ushuaia"),  # City Tour trem turístico
+    "1394271": ("COLCAR016", "cml8noiem001w9kzcprt7tknc", "Colômbia", "Cartagena"),  # Isla Corona
 }
 TRANSFERS = {"CHISAN080", "3338", "3608", "9475", "1933", "5549"}
 
