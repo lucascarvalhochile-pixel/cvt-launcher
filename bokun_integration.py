@@ -15,6 +15,9 @@ import requests
 from datetime import datetime, timezone, timedelta
 
 from bokun_lcx import BOKUN_TO_LCX, processar  # noqa: F401 (server.py importa BOKUN_TO_LCX daqui)
+from bokun_novos import aplicar
+
+aplicar()  # soma os passeios novos aos de bokun_lcx.py
 
 BOKUN_API_BASE = "https://api.bokun.io"
 JANELA_DIAS = 7
