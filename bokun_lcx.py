@@ -120,9 +120,41 @@ PASSEIOS = {
     "1393298": ('CHIATA018', 'cml8nea4s002t9k4ldun6hmmu', 'Chile', 'Atacama'),  # Tour de Bike - Manhã
     "1393299": ('CHIATA020', 'cml8neahs00339k4lvqb1liml', 'Chile', 'Atacama'),  # Vale do Arco-Íris
     "1393300": ('ARGBUE071', 'cml8gzvmh00a29kp0ac81pn1n', 'Argentina', 'Buenos Aires'),  # Tango Porteño Executivo
+    "1393312": ('CHIATA9941', 'cmm599f3m0000l804m7cpjxor', 'Chile', 'Atacama'),  # Lagunas Escondidas de Baltinache  - Tarde
+    "1393313": ('CHIATA1606', 'cmm59mc4i0000jt04xgvdv8vn', 'Chile', 'Atacama'),  # Trekking de Purilibre - Tarde
+    "1393314": ('CHIATA019', 'cml8neaba002y9k4lbe5nktav', 'Chile', 'Atacama'),  # Trekking de Purilibre - Manhã
+    "1393315": ('CHIATA013', 'cml8ne97s00249k4lxv002jar', 'Chile', 'Atacama'),  # Sandboard - Manhã
+    "1393316": ('4980', 'cmojl260j0001la04y4p7xhg6', 'Chile', 'Atacama'),  # Sandboard - Tarde
+    "1393317": ('CHIATA012', 'cml8ne916001z9k4l681hoa87', 'Chile', 'Atacama'),  # Ruta de los Salares
+    "1393318": ('CHIATA023', 'cml8neb1g003i9k4las5lkomi', 'Chile', 'Atacama'),  # Vallecito
+    "1393319": ('CHIATA6970', 'cmm58v5d20008l704kxiywti0', 'Chile', 'Atacama'),  # Tour de Bike - Tarde
+    "1393320": ('CHISAN6706', 'cmm45wcmf000jjm041gvcca6d', 'Chile', 'Santiago'),  # Andes Full Day - El Colorado
+    "1393321": ('1573', 'cmo4nqqzh00cpkv044gzh0jxb', 'Chile', 'Santiago'),  # Isla Negra Sunset VIP
+    "1393322": ('COLCAR036', 'cml8nom3p004o9kzcl3yjufm8', 'Colômbia', 'Cartagena'),  # Noche Blanca
+    "1393323": ('COLCAR034', 'cml8nolqo004e9kzc0450dn13', 'Colômbia', 'Cartagena'),  # Mangata Beach Club
+    "1393324": ('1360', 'cmnxjcapo004yk104a1tnz55c', 'Colômbia', 'Cartagena'),  # City Tour no Ônibus Chiva - Noturno
+    "1393325": ('COLSAO066', 'cml8norrq00929kzctw69xzkp', 'Colômbia', 'San Andres'),  # Barco Pontón  Compartilhado - Sem almoço
+    "1393326": ('COLSA8057', 'cmmdhb55y000bl204wafoigv3', 'Colômbia', 'San Andres'),  # Semisubmarino - Tarde
+    "1393327": ('COLSA7333', 'cmmdhjjlg0005l504p2dl9umo', 'Colômbia', 'San Andres'),  # Mergulho com Snorkel - Tarde
+    "1393328": ('2615', 'cmnpa8caj001hjp04ud5to18i', 'República Dominicana', 'Punta Cana'),  # Excursão Bavaro Adventure Park
+    "1393329": ('2510', 'cmor9xe240041i904opf0jl7e', 'República Dominicana', 'Punta Cana'),  # Cenotes Ojos Indígenas + Avistamento de Animais
+    "1393330": ('8971', 'cmora7pc9005il104hutddp6y', 'República Dominicana', 'Punta Cana'),  # Altos de Chavón + Cueva de Las Maravillas
+    "1393332": ('1010', 'cmmjfdr1d0006l1048ae8c380', 'Peru', 'Cusco'),  # Quadriciclo Moray y Maras
+    "1393333": ('7275', 'cmry1xy1i0001l1044phloylp', 'Peru', 'Cusco'),  # Quadriciclo Montanha 7 Cores + Valle Vermelho - 2 pessoas
+    "1393334": ('ARGBUE072', 'cml8gzvwi00a79kp0oka4443g', 'Argentina', 'Buenos Aires'),  # Tango Porteño Platéia
+    "1393335": ('ARGBUE073', 'cml8gzw7a00ac9kp05slklv5d', 'Argentina', 'Buenos Aires'),  # Tango Porteño Vip
+    "1393336": ('ARGBUE064', 'cml8gztl600939kp0fuerzst7', 'Argentina', 'Buenos Aires'),  # Madero Tango Plateia
+    "1393337": ('ARGBUE069', 'cml8gzv24009s9kp0xixqkgs8', 'Argentina', 'Buenos Aires'),  # Tango Piazzolla Platéia
+    "1393338": ('2729', 'cmnqc7ex2000fi604crr0574g', 'Argentina', 'Buenos Aires'),  # Bioparque Temaiken
+    "1393339": ('ARGBUE055', 'cml8gzqua007u9kp0ucb1waol', 'Argentina', 'Buenos Aires'),  # Campanópolis
+    "1393340": ('ARGBUE076', 'cml8gzx4h00ar9kp03c9mrcjz', 'Argentina', 'Buenos Aires'),  # Tour de Estádios
+    "1393341": ('ARGBUE077', 'cml8gzxex00aw9kp0v2eim25p', 'Argentina', 'Buenos Aires'),  # Viñedo Gamboa – Full Day
+    "1393342": ('ARGBUE058', 'cml8gzrqi00899kp022klrltn', 'Argentina', 'Buenos Aires'),  # Colônia Clássica - Com almoço
+    "1393343": ('ARGBAR023', 'cml8gzf1j00369kp03x9y51tq', 'Argentina', 'Bariloche'),  # El Bolson e Lago Puelo
+    "1393344": ('ARGBAR016', 'cml8gzcwj00279kp0gufb2f0e', 'Argentina', 'Bariloche'),  # Cerro Catedral
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
-PESSOAS_POR_VEICULO = {"1392925": 2, "1393293": 2}
+PESSOAS_POR_VEICULO = {"1392925": 2, "1393293": 2, "1393333": 2}
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
 # Machu Picchu tem 2 tarifas: classico (R$ 2527) e panoramico com entrada (R$ 2867 adulto, 2597 crianca)
