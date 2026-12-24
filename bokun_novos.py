@@ -1,5 +1,5 @@
 """
-Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 a 8), somados aos de bokun_lcx.py.
+Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 a 10), somados aos de bokun_lcx.py.
 Passeio novo entra aqui: id da Bokun -> (codigo no LCX, id no LCX, pais, destino).
 """
 import re
@@ -52,6 +52,11 @@ NOVOS = {
     "1394123": ("6083", "cmrjglx250001kk0anlces5fc", "Argentina", "El Calafate"),  # Mini Trekking no Glaciar Perito Moreno
     "1394125": ("9545", "cmrjgj1ql000vjy048fh0rlut", "Argentina", "El Calafate"),  # Full Day Torres del Paine
     "1394151": ("COLCAR000", "cml8nofme00009kzc18stt4yh", "Colômbia", "Cartagena"),  # 3 Islas San Bernardo
+    "1394179": ("9390", "cmnxczjoo001lla04jmbs6quj", "Colômbia", "Cartagena"),  # Sunset em Alto Mar - Yate Sibarita Master
+    "1394180": ("COLCAR040", "cml8nomua00589kzcisdsi0i1", "Colômbia", "Cartagena"),  # Palmarito Beach - Tierra Bomba
+    "1394181": ("COLCAR022", "cml8nojij002q9kzcy3c8j8gu", "Colômbia", "Cartagena"),  # Islabela Beach Club
+    "1394182": ("7652", "cmmjfgwb60001l104wqnjecfr", "Peru", "Cusco"),  # Valle Sagrado + Moray e Maras + Conexão
+    "1394183": ("ARGUSH083", "cml8gzz7e00bq9kp0miy00u40", "Argentina", "Ushuaia"),  # City Tour trem turístico
 }
 TRANSFERS = {"CHISAN080", "3338", "3608", "9475", "1933", "5549"}
 
