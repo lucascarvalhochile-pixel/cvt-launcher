@@ -91,9 +91,38 @@ PASSEIOS = {
     "1393246": ('8483', 'cmqaxma560003jl0a1ql5st8e', 'México', 'Cancún'),  # Chichen Itza Classico com Ik-Kil e Suytun
     "1393247": ('5379', 'cmnnqjc920010l704a46l9gch', 'República Dominicana', 'Punta Cana'),  # Coco Bongo Regular (dom, ter, qua, qui)
     "1393254": ('7818', 'cmnnqlcff002hl704ythhh51o', 'República Dominicana', 'Punta Cana'),  # Coco Bongo Regular (sex e sab)
+    "1393270": ('2908', 'cmn7olun9000sjs045hdcbvt5', 'Chile', 'Santiago'),  # Andes Sunset
+    "1393271": ('CHISAN9206', 'cmm4589db0005jm04xsf7erlz', 'Chile', 'Santiago'),  # Vinícola Concha y Toro Marqués - Tarde
+    "1393272": ('3449', 'cmm45eq2w000ajm04ushh7sr0', 'Chile', 'Santiago'),  # Vinícola Concha y Toro Centro del Vinho - Tarde
+    "1393273": ('CHISAN7564', 'cmm44vwl80000jm04lw4hff72', 'Chile', 'Santiago'),  # Vinícola Undurraga - Manhã
+    "1393274": ('CHISAN033', 'cml8necs3004s9k4lc2zlrp6h', 'Chile', 'Santiago'),  # Amor e Pasta - Tradicional
+    "1393275": ('CHISAN032', 'cml8neclp004n9k4laip28x7b', 'Chile', 'Santiago'),  # Amor e Pasta - Premium
+    "1393276": ('CHISAN060', 'cml8negwv007d9k4liy9v72ju', 'Chile', 'Santiago'),  # Hop on Hop Off Ônibus Turístico
+    "1393278": ('CHISAN039', 'cml8nedrd005g9k4lhobv22ar', 'Chile', 'Santiago'),  # Cajón Del Maipo e Termas de Colina
+    "1393279": ('CHISAN038', 'cml8nedm5005d9k4lqo7ul5zh', 'Chile', 'Santiago'),  # Cajón Del Maipo e Embalse El Yeso
+    "1393280": ('9108', 'cmp1l0cgh0033l704m9s9pjar', 'Chile', 'Santiago'),  # Monteluz Sunset Experience
+    "1393281": ('2927', 'cmuegyn6f000tjk044cf4xx54', 'Chile', 'Santiago'),  # Quadriciclo + Termas com Churrasco Chileno – Cajón del Maipo
+    "1393282": ('PERCUS001', 'cml8r0ujl00039kx7wnd467xx', 'Peru', 'Cusco'),  # City tour Cusco - Tarde
+    "1393284": ('COLSAO071', 'cml8nosoh009r9kzcedqwi1cx', 'Colômbia', 'San Andres'),  # Mergulho com Cilindro - Manhã
+    "1393285": ('COLSA6832', 'cmmdhmxwy0000l104l0eask6y', 'Colômbia', 'San Andres'),  # Mergulho com Cilindro - Tarde
+    "1393286": ('COLSAO062', 'cml8nor0k008i9kzc2r979dek', 'Colômbia', 'San Andres'),  # Amanhecer com Snorkel
+    "1393287": ('COLSAO064', 'cml8noret008s9kzctikukvm9', 'Colômbia', 'San Andres'),  # Bar Ibiza Sai
+    "1393288": ('COLSAO081', 'cml8nouik00b59kzcli4zahge', 'Colômbia', 'San Andres'),  # Semisubmarino - Manhã
+    "1393289": ('COLCAR005', 'cml8nogm1000p9kzcnm5m2kyh', 'Colômbia', 'Cartagena'),  # Bora Bora Club
+    "1393290": ('5971', 'cmoj4bnnk0003l804diil6yzk', 'Colômbia', 'Cartagena'),  # City Tour Climatizado Completo - Manhã
+    "1393291": ('COLCAR011', 'cml8nohl6001d9kzcr23tfody', 'Colômbia', 'Cartagena'),  # City Tour no Ônibus Chiva - Tarde
+    "1393292": ('1806', 'cmmjo5vgc0001jy04m8njk53k', 'República Dominicana', 'Punta Cana'),  # Tropical Quads
+    "1393293": ('1799', 'cmnnv6mqh000pl504p23e3mlq', 'República Dominicana', 'Punta Cana'),  # Buggies Polaris - 2 Pessoas
+    "1393294": ('1465', 'cmnnve52e000cl704z5mloy49', 'República Dominicana', 'Punta Cana'),  # Scooter Subaquática
+    "1393295": ('5138', 'cmnnuae9z0001l504gbgxw7jf', 'República Dominicana', 'Punta Cana'),  # Samaná Premium - Full Day
+    "1393296": ('8200', 'cmmjmotkf0004l504asdbnsn5', 'República Dominicana', 'Punta Cana'),  # Coco Bongo Front Row
+    "1393297": ('5101', 'cmnnqd9ia001bl504eyxmij9d', 'República Dominicana', 'Punta Cana'),  # Coco Bongo Front Row (Sexta, Sábado)
+    "1393298": ('CHIATA018', 'cml8nea4s002t9k4ldun6hmmu', 'Chile', 'Atacama'),  # Tour de Bike - Manhã
+    "1393299": ('CHIATA020', 'cml8neahs00339k4lvqb1liml', 'Chile', 'Atacama'),  # Vale do Arco-Íris
+    "1393300": ('ARGBUE071', 'cml8gzvmh00a29kp0ac81pn1n', 'Argentina', 'Buenos Aires'),  # Tango Porteño Executivo
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
-PESSOAS_POR_VEICULO = {"1392925": 2}
+PESSOAS_POR_VEICULO = {"1392925": 2, "1393293": 2}
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
 # Machu Picchu tem 2 tarifas: classico (R$ 2527) e panoramico com entrada (R$ 2867 adulto, 2597 crianca)
