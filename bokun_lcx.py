@@ -161,6 +161,16 @@ PASSEIOS = {
     "1393876": ('6970', 'cmnnqsrdy002rl704t95flrey', 'República Dominicana', 'Punta Cana'),  # Coco Bongo - Gold Member (Sexta e Sábado)
     "1393879": ('5326', 'cmoixymhw0018jp04ziktucy9', 'República Dominicana', 'Punta Cana'),  # Discoteca Imagine Standard
     "1393880": ('5999', 'cmp44h3rt0059l404mt0t2vwz', 'República Dominicana', 'Punta Cana'),  # Buggies Familiar 04 pessoas
+    "1393993": ('1572', 'cmo4nmwix007jjr043yx5g5qe', 'Chile', 'Santiago'),  # Isla Negra Sunset
+    "1393994": ('ARGBUE067', 'cml8gzuib009i9kp0a4pirn3o', 'Argentina', 'Buenos Aires'),  # Señor Tango Executivo
+    "1393995": ('6977', 'cmv8pnagi000li906dzttny0y', 'Argentina', 'Buenos Aires'),  # Tour Noturno – Luzes de Buenos Aires
+    "1393997": ('2015', 'cmnqcgetv000si604ifp793xc', 'Argentina', 'Buenos Aires'),  # Parque de La Costa
+    "1393999": ('ARGBAR021', 'cml8gzeg3002w9kp0esnfve70', 'Argentina', 'Bariloche'),  # Circuito Grande
+    "1394002": ('ARGBAR024', 'cml8gzfmq003b9kp0en2ovgwv', 'Argentina', 'Bariloche'),  # Experiência Rafting Villegas
+    "1394004": ('8411', 'cmtha2smr000bl404h32r4a38', 'México', 'Cancún'),  # Cobá, Tulum & Cenote
+    "1394005": ('5804', 'cmq2tutxz0003kt0bixnirt0v', 'República Dominicana', 'Punta Cana'),  # El Dorado Water Park
+    "1394006": ('4990', 'cmnp9l0el0009jm04ylc76wce', 'República Dominicana', 'Punta Cana'),  # Festa de Catamarã
+    "1394007": ('6468', 'cmoiy1jg9002el8049lp2dvgf', 'República Dominicana', 'Punta Cana'),  # Discoteca Imagine Premium
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
 PESSOAS_POR_VEICULO = {"1392925": 2, "1393293": 2, "1393333": 2, "1393880": 4}
