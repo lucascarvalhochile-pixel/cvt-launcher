@@ -152,9 +152,18 @@ PASSEIOS = {
     "1393342": ('ARGBUE058', 'cml8gzrqi00899kp022klrltn', 'Argentina', 'Buenos Aires'),  # Colônia Clássica - Com almoço
     "1393343": ('ARGBAR023', 'cml8gzf1j00369kp03x9y51tq', 'Argentina', 'Bariloche'),  # El Bolson e Lago Puelo
     "1393344": ('ARGBAR016', 'cml8gzcwj00279kp0gufb2f0e', 'Argentina', 'Bariloche'),  # Cerro Catedral
+    "1393870": ('COLSAO073', 'cml8not2f00a19kzcoi4v0vca', 'Colômbia', 'San Andres'),  # Noite Branca
+    "1393871": ('3121', 'cmww3phkd0023jv08qmnsfe54', 'Colômbia', 'Cartagena'),  # City Tour Climatizado Completo - Tarde
+    "1393872": ('CHIATA001', 'cml8ne6lg00009k4lgsdagfrh', 'Chile', 'Atacama'),  # Ancestral Atacama - Manhã
+    "1393873": ('8743', 'cmojkljcr0006l9046ciodg4q', 'Chile', 'Atacama'),  # Ancestral Atacama - Tarde
+    "1393874": ('ARGBUE061', 'cml8gzsq6008o9kp0o0ss5sai', 'Argentina', 'Buenos Aires'),  # Colônia Wine Experience
+    "1393875": ('3505', 'cmnnqqiv2002ml704yhmnpo1w', 'República Dominicana', 'Punta Cana'),  # Coco Bongo - Gold Member
+    "1393876": ('6970', 'cmnnqsrdy002rl704t95flrey', 'República Dominicana', 'Punta Cana'),  # Coco Bongo - Gold Member (Sexta e Sábado)
+    "1393879": ('5326', 'cmoixymhw0018jp04ziktucy9', 'República Dominicana', 'Punta Cana'),  # Discoteca Imagine Standard
+    "1393880": ('5999', 'cmp44h3rt0059l404mt0t2vwz', 'República Dominicana', 'Punta Cana'),  # Buggies Familiar 04 pessoas
 }
 # Passeios vendidos por veiculo: no LCX "numberOfPeople" e a quantidade de veiculos (1 quadriciclo = 2 pessoas)
-PESSOAS_POR_VEICULO = {"1392925": 2, "1393293": 2, "1393333": 2}
+PESSOAS_POR_VEICULO = {"1392925": 2, "1393293": 2, "1393333": 2, "1393880": 4}
 BOKUN_TO_LCX = {k: v[0] for k, v in PASSEIOS.items()}
 
 # Machu Picchu tem 2 tarifas: classico (R$ 2527) e panoramico com entrada (R$ 2867 adulto, 2597 crianca)
