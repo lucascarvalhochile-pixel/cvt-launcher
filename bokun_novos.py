@@ -51,6 +51,7 @@ NOVOS = {
     "1394142": ("ARGBUE062", "cml8gzt0q008t9kp0grv2xbrj", "Argentina", "Buenos Aires"),  # Entardecer Rio de La Plata
     "1394123": ("6083", "cmrjglx250001kk0anlces5fc", "Argentina", "El Calafate"),  # Mini Trekking no Glaciar Perito Moreno
     "1394125": ("9545", "cmrjgj1ql000vjy048fh0rlut", "Argentina", "El Calafate"),  # Full Day Torres del Paine
+    "1394151": ("COLCAR000", "cml8nofme00009kzc18stt4yh", "Colômbia", "Cartagena"),  # 3 Islas San Bernardo
 }
 TRANSFERS = {"CHISAN080", "3338", "3608", "9475", "1933", "5549"}
 
