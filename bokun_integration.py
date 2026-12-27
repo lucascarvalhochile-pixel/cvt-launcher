@@ -16,6 +16,7 @@ from datetime import datetime, timezone, timedelta
 
 from bokun_lcx import BOKUN_TO_LCX, processar  # noqa: F401 (server.py importa BOKUN_TO_LCX daqui)
 from bokun_novos import aplicar
+from bokun_diag import mostrar
 
 aplicar()  # soma os passeios novos aos de bokun_lcx.py
 
@@ -66,6 +67,10 @@ class BokunClient:
             print("[BOKUN][ATENCAO] 100 reservas na pagina, pode haver mais")
         return itens
 
+    def detalhe(self, codigo):
+        """Reserva completa pelo codigo de confirmacao."""
+        return self._request("GET", f"/booking.json/booking/{codigo}")
+
     def list_recent_bookings(self, since_minutes=10):
         """Chamado pelo server.py. Processa tudo aqui e devolve [] de proposito."""
         if os.environ.get("BOKUN_OFF") == "1":
@@ -76,6 +81,15 @@ class BokunClient:
                 # 1a volta: le o historico so para o log de ensaio
                 _leitura_inicial = False
                 reservas = self.buscar(dias=200)
+                for b in reservas:
+                    cc = str(b.get("confirmationCode") or "")
+                    if cc.startswith("GET-"):
+                        mostrar(f"{cc} busca", b)
+                        try:
+                            mostrar(f"{cc} detalhe", self.detalhe(cc))
+                        except Exception as e:
+                            print(f"[BOKUN][DIAG] detalhe falhou: {type(e).__name__}: {str(e)[:160]}")
+                        break
             else:
                 reservas = self.buscar()
             processar(reservas)
