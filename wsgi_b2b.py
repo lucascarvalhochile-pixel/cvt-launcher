@@ -68,6 +68,7 @@ except Exception as e:
 
 
 import server
+import civ_urgente
 from datetime import datetime
 from flask import jsonify
 
@@ -120,9 +121,11 @@ if not getattr(server, '_CVT_B2B_PATCH_APPLIED', False):
                 print(f'[LCX-RECUSOU] #{num} NAO entrou no LCX: {resp[:400]}', flush=True)
         except Exception as e:
             print(f'[LCX-RECUSOU] erro no log: {e}', flush=True)
+        civ_urgente.avisar(sale_data, res)
         return res
 
     server.lcx_client.create_sale = _patched_create_sale
+    civ_urgente.ligar(server)
     server._CVT_B2B_PATCH_APPLIED = True
     print('[CVT-B2B-PATCH v2] create_sale patch OK', flush=True)
 
