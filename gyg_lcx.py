@@ -6,12 +6,14 @@ Reserva da GetYourGuide (aviso por e-mail) vira venda no LCX. 27/12/2026. Deslig
 - nao duplica: abre as vendas do cliente no LCX e procura a referencia, ou nome + data + passeio
 - passeio desconhecido vira aviso; com 2 vendas iguais lancadas a mao, o robo aprende
 """
+import imaplib
 import os
 import re
-import smtplib
+import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
+from email.utils import formatdate, make_msgid
 
 import bokun_lcx
 from bokun_ota import MANHA, TARDE
@@ -63,18 +65,23 @@ def passeio(r):
 
 
 def enviar(assunto, texto):
+    """Deixa o aviso direto na caixa b2b@ (IMAP). O Railway bloqueia envio por SMTP."""
     s = _srv()
     try:
         m = MIMEText(texto, "plain", "utf-8")
-        m["From"] = m["To"] = s.GMAIL_EMAIL
+        m["From"] = f"Robo LC <{s.GMAIL_EMAIL}>"
+        m["To"] = s.GMAIL_EMAIL
         m["Subject"] = assunto
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as c:
-            c.login(s.GMAIL_EMAIL, s.GMAIL_APP_PASSWORD)
-            c.sendmail(s.GMAIL_EMAIL, s.GMAIL_EMAIL, m.as_string())
-        print(f"[GYG] e-mail enviado: {assunto[:70]}")
-        return True
+        m["Date"] = formatdate(localtime=True)
+        m["Message-ID"] = make_msgid(domain="lucascarvalhoturismo.com.br")
+        c = imaplib.IMAP4_SSL(s.GMAIL_IMAP_HOST)
+        c.login(s.GMAIL_EMAIL, s.GMAIL_APP_PASSWORD)
+        ok, _ = c.append("INBOX", "(\\Flagged)", imaplib.Time2Internaldate(time.time()), m.as_bytes())
+        c.logout()
+        print(f"[GYG] aviso na caixa b2b@: {ok} {assunto[:70]}")
+        return ok == "OK"
     except Exception as e:
-        print(f"[GYG] e-mail FALHOU: {type(e).__name__}: {str(e)[:120]}")
+        print(f"[GYG] aviso FALHOU: {type(e).__name__}: {str(e)[:120]}")
         return False
 
 

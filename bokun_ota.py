@@ -9,10 +9,8 @@ Reservas de OTA (GetYourGuide, Viator...) que chegam pela Bokun. 27/12/2026.
 """
 import html
 import re
-import smtplib
 import unicodedata
 from datetime import datetime, timezone
-from email.mime.text import MIMEText
 
 import bokun_lcx
 
@@ -158,17 +156,9 @@ def avisar(cc, texto):
     if cc in _avisos:
         return
     _avisos.add(cc)
-    s = bokun_lcx._srv()
-    try:
-        m = MIMEText(texto, "plain", "utf-8")
-        m["From"] = m["To"] = s.GMAIL_EMAIL
-        m["Subject"] = f"LANCAR A MAO: reserva Bokun {cc} nao entrou no LCX"
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as c:
-            c.login(s.GMAIL_EMAIL, s.GMAIL_APP_PASSWORD)
-            c.sendmail(s.GMAIL_EMAIL, s.GMAIL_EMAIL, m.as_string())
-        print(f"[BOKUN] aviso por e-mail enviado: {cc}")
-    except Exception as e:
-        print(f"[BOKUN] aviso por e-mail FALHOU {cc}: {type(e).__name__}")
+    from gyg_lcx import enviar  # import tardio evita ciclo
+    if not enviar(f"LANCAR A MAO: reserva Bokun {cc} nao entrou no LCX", texto):
+        _avisos.discard(cc)
 
 
 def conferir(reservas):
