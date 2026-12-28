@@ -15,6 +15,8 @@ from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 from email.utils import formatdate, make_msgid
 
+import requests
+
 import bokun_lcx
 from bokun_ota import MANHA, TARDE
 from gyg_caixa import avisos, norm
@@ -80,10 +82,47 @@ def enviar(assunto, texto):
         ok, _ = c.append("INBOX", "(\\Flagged)", imaplib.Time2Internaldate(time.time()), m.as_bytes())
         c.logout()
         print(f"[GYG] aviso na caixa b2b@: {ok} {assunto[:70]}")
+        if assunto.startswith("LANCAR A MAO"):
+            email_lucas(assunto, texto)
         return ok == "OK"
     except Exception as e:
         print(f"[GYG] aviso FALHOU: {type(e).__name__}: {str(e)[:120]}")
         return False
+
+
+def email_lucas(assunto, texto):
+    """Copia por e-mail pro Lucas, so do que nao entrou no LCX (pedido dele, 28/12/2026). Sai pelo site, que o Railway bloqueia SMTP."""
+    chave = os.environ.get("LC_AVISO_KEY")
+    if not chave:
+        return False
+    for i in range(3):
+        try:
+            r = requests.post("https://lucascarvalhoturismo.com.br/wp-json/lc/v1/aviso-robo", json={"assunto": assunto, "texto": texto},
+                              headers={"X-LC-Chave": chave}, timeout=30)
+            if r.status_code == 200 and r.json().get("ok"):
+                print(f"[AVISO] e-mail pro Lucas: OK {assunto[:60]}")
+                return True
+            erro = f"HTTP {r.status_code}"
+        except Exception as e:
+            erro = type(e).__name__
+        time.sleep(3 * (i + 1))
+    print(f"[AVISO] e-mail pro Lucas FALHOU: {erro} {assunto[:60]}")
+    return False
+
+
+_alertas = {}
+
+
+def ligar_civitatis(s):
+    """Problema do robo da Civitatis (login, LCX mudou, erros seguidos) tambem vai por e-mail, no maximo 1 por tipo a cada 6 h."""
+    antigo = s.record_alert
+
+    def novo(tipo, msg, details=""):
+        if tipo not in ("ACTION_ID_SWAPPED",) and time.time() - _alertas.get(tipo, 0) > 21600:
+            _alertas[tipo] = time.time()
+            email_lucas(f"ROBO CIVITATIS: {msg}"[:150], f"{msg}\n\n{details}\n\nReserva da Civitatis pode ter ficado sem lancar no LCX. Confira a caixa b2b@.")
+        return antigo(tipo, msg, details)
+    s.record_alert = novo
 
 
 def avisar(chave, assunto, texto):
@@ -237,6 +276,7 @@ def rodar():
             if r.get("nome"):
                 _nomes[r["ref"]] = r["nome"]
         if _primeira:
+            ligar_civitatis(_srv())
             aprender(lcx, todos)
             if agora < datetime(2026, 12, 28, 1, 30, tzinfo=timezone.utc):  # so na ligacao, prova que o e-mail sai
                 enviar("Robo da GetYourGuide ligado", "A partir de agora, reserva nova da GetYourGuide entra sozinha no LCX em uns 5 minutos.\n"
