@@ -17,7 +17,7 @@ from datetime import datetime, timezone, timedelta
 from bokun_lcx import BOKUN_TO_LCX, processar  # noqa: F401 (server.py importa BOKUN_TO_LCX daqui)
 from bokun_novos import aplicar
 import bokun_ota
-from gyg_caixa import medir
+import gyg_lcx
 
 aplicar()  # soma os passeios novos aos de bokun_lcx.py
 bokun_ota.aplicar()  # preco, horario e origem das reservas de OTA
@@ -82,7 +82,6 @@ class BokunClient:
             if _leitura_inicial:
                 # 1a volta: le o historico so para o log de ensaio
                 _leitura_inicial = False
-                medir()
                 reservas = self.buscar(dias=200)
             else:
                 reservas = self.buscar()
@@ -90,6 +89,7 @@ class BokunClient:
             bokun_ota.conferir(reservas)
         except Exception as e:
             print(f"[BOKUN] busca falhou: {type(e).__name__}: {str(e)[:200]}")
+        gyg_lcx.rodar()  # avisos da GetYourGuide; tem o proprio try
         return []
 
 

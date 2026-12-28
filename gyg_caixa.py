@@ -1,13 +1,14 @@
 """
-Avisos de reserva da GetYourGuide na caixa que o robo le (b2b@). 27/12/2026.
-Por enquanto SO ENSAIO: le, procura a venda no LCX e mostra no log. Nao lanca nada e nao imprime dado de cliente.
+Le os avisos de reserva da GetYourGuide na caixa que o robo le (b2b@). 27/12/2026.
+Quem decide e lanca e o gyg_lcx.py. O log nunca mostra dado de cliente.
 """
 import email
 import html as H
 import re
 import unicodedata
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from email.header import decode_header, make_header
+from email.utils import parsedate_to_datetime
 
 from bs4 import BeautifulSoup
 
@@ -70,6 +71,9 @@ def ler(assu, L):
         return None
     if "cancelad" in a or any("foi cancelad" in x for x in N[:4]):
         r["tipo"] = "CANCELADA"
+        n = next((n for n, x in enumerate(N) if x.startswith("nome:")), None)
+        if n is not None:
+            r["nome"] = L[n].split(":", 1)[1].strip() or (L[n + 1] if n + 1 < len(L) else "")
         return r
     if "alteracao dos detalhes" in a:
         r["tipo"] = "ALTERADA"
@@ -115,55 +119,17 @@ def avisos(dias=30, limite=80):
     _, r = m.search(None, f'(FROM "notification.getyourguide.com" SINCE {desde})')
     out = []
     for i in (r[0] or b"").split()[-limite * 3:]:
-        _, d = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
-        a = assunto(email.message_from_bytes(d[0][1]))
+        _, d = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (SUBJECT DATE)])")
+        cab = email.message_from_bytes(d[0][1])
+        a = assunto(cab)
         if not re.search(r"reserva", norm(a)):
             continue
         _, d = m.fetch(i, "(BODY.PEEK[])")
         x = ler(a, linhas(email.message_from_bytes(d[0][1])))
         if x:
+            x["em"] = parsedate_to_datetime(cab["Date"])
+            if not x["em"].tzinfo:
+                x["em"] = x["em"].replace(tzinfo=timezone.utc)
             out.append(x)
     m.logout()
     return out[-limite:]
-
-
-def no_lcx(lcx, r):
-    """(como achou, [(tourId, nome do passeio)]) da venda ja lancada."""
-    base = lcx_base()
-    kw = dict(headers={"Accept": "text/html"}, timeout=20, allow_redirects=False)
-    q = lcx.session.get(f"{base}/dashboard/vendas", params={"search": r["nome"]}, **kw)
-    if q.status_code != 200:
-        return f"HTTP {q.status_code}", []
-    for vid in list(dict.fromkeys(re.findall(r"/dashboard/vendas/(cm[a-z0-9]+)", q.text)))[:8]:
-        v = lcx.session.get(f"{base}/dashboard/vendas/{vid}", **kw).text.replace('\\"', '"')
-        como = "ref" if r["ref"] in v else "nome+data" if norm(r["nome"]) in norm(v) and r["data"] and r["data"] in v else ""
-        if como:
-            t = list(dict.fromkeys(re.findall(r'"tourId":"(cm[a-z0-9]+)"', v)))
-            n = list(dict.fromkeys(re.findall(r'"tourName":"([^"]{3,80})"', v)))
-            return como, list(zip(t, n + [""] * len(t))) or [("", x) for x in n]
-    return "nao achei", []
-
-
-def lcx_base():
-    import bokun_lcx
-    return bokun_lcx._srv().LCX_BASE
-
-
-def medir():
-    import bokun_lcx
-    lcx = bokun_lcx._srv().lcx_client
-    try:
-        todos = avisos(dias=210)
-        print(f"[GYG][ENSAIO] avisos lidos={len(todos)} " + str({t: sum(x['tipo'] == t for x in todos) for t in ("NOVA", "CANCELADA", "ALTERADA")}))
-        if not lcx.logged_in and not lcx.login():
-            print("[GYG][ENSAIO] sem login no LCX")
-            return
-        for x in todos:
-            if x["tipo"] != "NOVA":
-                print(f"[GYG][ENSAIO] {x['ref']} {x['tipo']} {x.get('data', '')} {x.get('hora', '')}")
-                continue
-            como, tours = no_lcx(lcx, x) if x["nome"] else ("sem nome", [])
-            falta = [k for k in ("titulo", "data", "hora", "pax", "nome", "fone", "preco") if not x[k]]
-            print(f"[GYG][ENSAIO] {x['ref']} prod={x['produto']} '{x['titulo']}' / '{x['opcao'][:60]}' {x['data']} {x['hora']} pax={x['faixas']} R$ {x['preco']} idioma={x['idioma']} falta={falta} LCX={como} {tours}")
-    except Exception as e:
-        print(f"[GYG][ENSAIO] falhou: {type(e).__name__}: {str(e)[:160]}")
