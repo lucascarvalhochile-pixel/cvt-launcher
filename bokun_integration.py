@@ -16,9 +16,11 @@ from datetime import datetime, timezone, timedelta
 
 from bokun_lcx import BOKUN_TO_LCX, processar  # noqa: F401 (server.py importa BOKUN_TO_LCX daqui)
 from bokun_novos import aplicar
-from bokun_diag import mostrar
+import bokun_ota
+from gyg_caixa import medir
 
 aplicar()  # soma os passeios novos aos de bokun_lcx.py
+bokun_ota.aplicar()  # preco, horario e origem das reservas de OTA
 
 BOKUN_API_BASE = "https://api.bokun.io"
 JANELA_DIAS = 7
@@ -80,19 +82,12 @@ class BokunClient:
             if _leitura_inicial:
                 # 1a volta: le o historico so para o log de ensaio
                 _leitura_inicial = False
+                medir()
                 reservas = self.buscar(dias=200)
-                for b in reservas:
-                    cc = str(b.get("confirmationCode") or "")
-                    if cc.startswith("GET-"):
-                        mostrar(f"{cc} busca", b)
-                        try:
-                            mostrar(f"{cc} detalhe", self.detalhe(cc))
-                        except Exception as e:
-                            print(f"[BOKUN][DIAG] detalhe falhou: {type(e).__name__}: {str(e)[:160]}")
-                        break
             else:
                 reservas = self.buscar()
             processar(reservas)
+            bokun_ota.conferir(reservas)
         except Exception as e:
             print(f"[BOKUN] busca falhou: {type(e).__name__}: {str(e)[:200]}")
         return []

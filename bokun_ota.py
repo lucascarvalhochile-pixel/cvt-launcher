@@ -4,10 +4,13 @@ Reservas de OTA (GetYourGuide, Viator...) que chegam pela Bokun. 27/12/2026.
 - preco: vem em productBookings[].customerInvoice, em BRL, mesmo com a reserva marcada em EUR
 - horario: manha e tarde sao produtos diferentes no LCX; a hora da reserva decide (igual Civitatis)
 - origem GetYourGuide pela referencia GYG ou codigo GET-
+- venda que o time ja lancou a mao: reconhece pela referencia dentro da venda ou por nome + data + passeio
 - reserva barrada ou com erro vira e-mail em b2b@ (igual ao aviso urgente da Civitatis)
 """
+import html
 import re
 import smtplib
+import unicodedata
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
 
@@ -36,7 +39,8 @@ PARES = [
 MANHA = {t: m for m, t in PARES}
 TARDE = {m: t for m, t in PARES}
 
-_ler, _prob, _montar = None, None, None
+_ler, _prob, _montar, _existe = None, None, None, None
+_atual = {}
 _avisos = set()
 
 
@@ -67,6 +71,7 @@ def ler_itens(b):
         if _brl(pb):
             pb["totalPrice"] = _brl(pb)
     itens = _ler(b)
+    _atual.update(b=b, itens=itens)
     if len(itens) != len(pbs):
         return itens
     for i, pb in zip(itens, pbs):
@@ -85,6 +90,44 @@ def problemas(b, itens):
     if itens and all(i.get("brl") for i in itens):
         p = [x for x in p if not x.startswith("moeda=")]
     return p
+
+
+def _norm(t):
+    t = unicodedata.normalize("NFKD", html.unescape(str(t or "")))
+    return re.sub(r"\s+", " ", "".join(c for c in t if not unicodedata.combining(c))).lower().strip()
+
+
+def existe_no_lcx(lcx, cc, externo=""):
+    """Alem do numero da reserva, abre as vendas do mesmo cliente. Na duvida, nao lanca."""
+    if _existe(lcx, cc, externo):
+        return True
+    b, itens = _atual.get("b") or {}, _atual.get("itens") or []
+    if b.get("confirmationCode") != cc:
+        return True
+    cli = b.get("customer") or {}
+    nome = _norm(f"{cli.get('firstName') or ''} {cli.get('lastName') or ''}")
+    if len(nome) < 5:
+        return False
+    base = bokun_lcx._srv().LCX_BASE
+    kw = dict(headers={"Accept": "text/html"}, timeout=20, allow_redirects=False)
+    try:
+        r = lcx.session.get(f"{base}/dashboard/vendas", params={"search": f"{cli.get('firstName') or ''} {cli.get('lastName') or ''}".strip()}, **kw)
+        if r.status_code != 200:
+            return True
+        for vid in list(dict.fromkeys(re.findall(r"/dashboard/vendas/(cm[a-z0-9]+)", r.text)))[:8]:
+            v = lcx.session.get(f"{base}/dashboard/vendas/{vid}", **kw)
+            if v.status_code != 200:
+                return True
+            if (len(externo) >= 6 and externo in v.text) or cc in v.text:
+                print(f"[BOKUN] #{cc} ja lancada a mao (referencia), nao lanco")
+                return True
+            if nome in _norm(v.text) and any(i["data"] in v.text and i["lcx"] and i["lcx"][1] in v.text for i in itens):
+                print(f"[BOKUN] #{cc} ja lancada a mao (nome, data e passeio), nao lanco")
+                return True
+    except Exception as e:
+        print(f"[BOKUN] erro ao procurar venda manual de #{cc}: {type(e).__name__}, nao lanco agora")
+        return True
+    return False
 
 
 def eh_gyg(b):
@@ -145,10 +188,11 @@ def conferir(reservas):
 
 
 def aplicar():
-    global _ler, _prob, _montar
+    global _ler, _prob, _montar, _existe
     if _ler:
         return
     _ler, _prob, _montar = bokun_lcx.ler_itens, bokun_lcx.problemas, bokun_lcx.montar_venda
+    _existe, bokun_lcx.existe_no_lcx = bokun_lcx.existe_no_lcx, existe_no_lcx
     bokun_lcx.ler_itens, bokun_lcx.problemas, bokun_lcx.montar_venda = ler_itens, problemas, montar_venda
     faltam = [x for par in PARES for x in par if x not in bokun_lcx.PASSEIOS]
     print(f"[BOKUN] regras de OTA ligadas, pares manha/tarde={len(PARES)} faltando={faltam}")
