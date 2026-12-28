@@ -36,6 +36,8 @@ PARES = [
     ("1393290", "1393871"),  # City Tour Climatizado Completo
     ("1394127", "1394128"),  # City Tour Climatizado
 ]
+# (passeio da Bokun, data) -> evento com cadastro proprio no LCX
+EVENTOS = {("1393270", "2027-01-01"): ("1169", "cmp4gcpbr00ajl704j13vn5yf", "Chile", "Santiago")}  # Sunset LC Ano Novo
 MANHA = {t: m for m, t in PARES}
 TARDE = {m: t for m, t in PARES}
 
@@ -76,6 +78,9 @@ def ler_itens(b):
         return itens
     for i, pb in zip(itens, pbs):
         i["brl"], i["hora"] = bool(_brl(pb)), hora(pb)
+        if (i["pid"], i["data"]) in EVENTOS:
+            i["lcx"] = EVENTOS[(i["pid"], i["data"])]
+            i["codigo"] = i["lcx"][0]
         i["liquido"] = bokun_lcx._dinheiro((pb.get("resellerInvoice") or {}).get("totalDue"))
         if i["hora"]:
             irmao = (TARDE if int(i["hora"][:2]) >= 12 else MANHA).get(i["pid"])
