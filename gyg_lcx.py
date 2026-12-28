@@ -38,6 +38,7 @@ TITULOS = {
     "de santiago: excursao de 1 dia a portillo e laguna del inca": ("CHISAN067", "cml8nehzu00829k4l0vlbn9p5", "Chile", "Santiago"),
     "santiago: passeio a pe pelo centro historico e marcos iconicos": ("CITY TOUR SANTIAGO", "cml8neg5c006w9k4llmdnzjja", "Chile", "Santiago"),
     "santiago: natal ou ano novo com o por do sol nos andes": SUNSET,
+    "de santiago: embalse el yeso e termas de colina com piquenique": ("CHISAN040", "cml8nedwh005j9k4l6utz7pzo", "Chile", "Santiago"),
 }
 
 _feitas, _avisos, _tentativas = set(), set(), defaultdict(int)
