@@ -6,6 +6,8 @@ Reserva da GetYourGuide (aviso por e-mail) vira venda no LCX. 27/12/2026. Deslig
 - nao duplica: abre as vendas do cliente no LCX e procura a referencia, ou nome + data + passeio
 - passeio desconhecido vira aviso; com 2 vendas iguais lancadas a mao, o robo aprende
 """
+import hashlib
+import hmac
 import imaplib
 import os
 import re
@@ -90,11 +92,14 @@ def enviar(assunto, texto):
         return False
 
 
+def chave_aviso():
+    """Chave do canal, tirada de um segredo que ja vive no Railway. O site so guarda o hash dela."""
+    return hmac.new(_srv().GMAIL_APP_PASSWORD.encode(), b"lc-aviso-robo-v1", hashlib.sha256).hexdigest()
+
+
 def email_lucas(assunto, texto):
     """Copia por e-mail pro Lucas, so do que nao entrou no LCX (pedido dele, 28/12/2026). Sai pelo site, que o Railway bloqueia SMTP."""
-    chave = os.environ.get("LC_AVISO_KEY")
-    if not chave:
-        return False
+    chave = chave_aviso()
     for i in range(3):
         try:
             r = requests.post("https://lucascarvalhoturismo.com.br/wp-json/lc/v1/aviso-robo", json={"assunto": assunto, "texto": texto},
@@ -277,6 +282,7 @@ def rodar():
                 _nomes[r["ref"]] = r["nome"]
         if _primeira:
             ligar_civitatis(_srv())
+            print(f"[AVISO] canal de e-mail ligado, conferencia={hashlib.sha256(chave_aviso().encode()).hexdigest()}")
             aprender(lcx, todos)
             if agora < datetime(2026, 12, 28, 1, 30, tzinfo=timezone.utc):  # so na ligacao, prova que o e-mail sai
                 enviar("Robo da GetYourGuide ligado", "A partir de agora, reserva nova da GetYourGuide entra sozinha no LCX em uns 5 minutos.\n"
