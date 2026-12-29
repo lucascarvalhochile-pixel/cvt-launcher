@@ -2,6 +2,7 @@
 Passeios da Bokun criados a partir de 24/12/2026 (lotes 6 a 12), somados aos de bokun_lcx.py.
 Passeio novo entra aqui: id da Bokun -> (codigo no LCX, id no LCX, pais, destino).
 """
+import os
 import re
 
 import bokun_lcx
@@ -58,7 +59,40 @@ NOVOS = {
     "1394182": ("7652", "cmmjfgwb60001l104wqnjecfr", "Peru", "Cusco"),  # Valle Sagrado + Moray e Maras + Conexão
     "1394183": ("ARGUSH083", "cml8gzz7e00bq9kp0miy00u40", "Argentina", "Ushuaia"),  # City Tour trem turístico
     "1394271": ("COLCAR016", "cml8noiem001w9kzcprt7tknc", "Colômbia", "Cartagena"),  # Isla Corona
+    # 29/12/2026: passeios publicados pela GYG/Bokun que ja existiam no LCX e estavam sem ligacao
+    "1242609": ("6058", "cmobl4rpw001fjj04t0fhxdht", "Colômbia", "San Andres"),  # Subwing manha
+    "1242609T": ("8366", "cmoblauf2002dib04i6ia086j", "Colômbia", "San Andres"),  # Subwing tarde
+    "1396984": ("COLSAO068", "cml8nos4t009c9kzckb6za8tg", "Colômbia", "San Andres"),  # Caiaque transparente manha
+    "1396984T": ("COLSAO6040", "cmmdhsorb000gl504yef6qs2u", "Colômbia", "San Andres"),  # Caiaque transparente tarde
+    "1395770": ("2140", "cms8x94j001p3l5041xlv3e4d", "Argentina", "Mendoza"),  # Catena Zapata e El Enemigo
+    "1396986": ("CHISAN055", "cml8neg5c006w9k4llmdnzjja", "Chile", "Santiago"),  # City Tour Santiago
+    "1396987": ("ARGBAR046", "cml8gzn73006h9kp0t1b5waxe", "Argentina", "Bariloche"),  # Roca Negra
+    "1396997": ("MEXCAN1016", "cml8noxyh00db9kzc5bvf06sg", "México", "Cancún"),  # Tour Xoximilco
+    "1397000": ("CHIATA007", "cml8ne7vk000y9k4lun8ltwsn", "Chile", "Atacama"),  # Geyser del Tatio
+    "1397005": ("CHISAN075", "cml8nejgi00949k4l3ypisy2q", "Chile", "Santiago"),  # Helicoptero B-2 30 min
+    "1397006": ("CHISAN073", "cml8nej4q008w9k4lq1xjv1ho", "Chile", "Santiago"),  # Spa Day Cajon del Maipo
+    "1397009": ("ARGUSH121", "cml8h0azu00h09kp0snd8b7a2", "Argentina", "Ushuaia"),  # Aviao com parada em Tolhuin
+    "1397011": ("CHISAN077", "cml8nejtp009e9k4l8ti2nh6j", "Chile", "Santiago"),  # Helicoptero R-66 30 min
+    "1397025": ("CHISAN035", "cml8ned4300509k4lqqgqs5ad", "Chile", "Santiago"),  # Andes Panoramico
+    "1397028": ("7408", "cmqzpyzff00aule045l7eydu9", "Chile", "Santiago"),  # Sunset Experience em La Parva
+    "1397029": ("5602", "cmokaygr30001l204zoir716z", "Chile", "Santiago"),  # Chillan
+    "1397030": ("CHISAN062", "cml8neh9l007n9k4ln2jfy8fc", "Chile", "Santiago"),  # Moto Neve Cajon del Maipo
+    "1397032": ("ARGBAR050", "cml8gzoum00759kp02dsaqco1", "Argentina", "Bariloche"),  # Snowcat Perito Moreno
+    "1397033": ("ARGBAR033", "cml8gzilu004o9kp0jmzlblw9", "Argentina", "Bariloche"),  # Nieve al Limite
+    "1397034": ("3182", "cmpygq56l008rlg04pyce13y8", "Argentina", "Bariloche"),  # Winter Night
+    "1397035": ("ARGBAR044", "cml8gzm7200679kp01hiy3ozf", "Argentina", "Bariloche"),  # Refugio Arelauquen
+    "1397036": ("CHITOR117", "cml8ner9h00ey9k4lz77rwncq", "Chile", "Torres del Paine"),  # Amanhecer Torres del Paine
+    "1397037": ("ARGUSH095", "cml8h02xr00de9kp0qaufkonk", "Argentina", "Ushuaia"),  # Mega Tour
+    "1397038": ("ARGUSH117", "cml8h09sm00gg9kp08iezrnn7", "Argentina", "Ushuaia"),  # Segredos da Terra do Fogo
+    "1397039": ("ARGUSH115", "cml8h095800g69kp0k4zccl70", "Argentina", "Ushuaia"),  # Premier Pass Park Austral 2 dias
+    "1397040": ("ARGUSH089", "cml8h013300ck9kp0qeseaqj5", "Argentina", "Ushuaia"),  # Experiencia Antartica moto de neve
+    "1397041": ("ARGUSH079", "cml8gzxxr00b69kp0815awi0a", "Argentina", "Ushuaia"),  # Aventura e Neve Park Austral
 }
+# Reservas que o time ja lancou a mao: o robo nunca lanca de novo
+JA_LANCADAS = {x.strip() for x in os.environ.get("BOKUN_JA_LANCADAS", "").split(",") if x.strip()}
+# Passeio com mais de uma duracao: so lanca a que tem certeza, o resto vira aviso para lancar a mao
+VOOS_30MIN = {"1397005", "1397011"}
+AVIAO_USHUAIA, AVIAO_MINIMO = "1397009", 3700  # Tolhuin custa R$ 3967; 1 hora, 3007; 30 minutos, 1797
 TRANSFERS = {"CHISAN080", "3338", "3608", "9475", "1933", "5549"}
 
 
@@ -84,6 +118,15 @@ def respostas(o, nivel=0):
 
 
 _montar_original = bokun_lcx.montar_venda
+_passeio_original = bokun_lcx.passeio_lcx
+
+
+def passeio_lcx(pid, tarifa, preco, pax):
+    if pid in VOOS_30MIN and re.search(r"60|hour|hora|land|pouso|aterriz", tarifa or ""):
+        return None
+    if pid == AVIAO_USHUAIA and (not pax or preco / pax < AVIAO_MINIMO):
+        return None
+    return _passeio_original(pid, tarifa, preco, pax)
 
 
 def montar_venda(b, itens):
@@ -99,4 +142,6 @@ def aplicar():
     bokun_lcx.PASSEIOS.update(NOVOS)
     bokun_lcx.BOKUN_TO_LCX.update({k: v[0] for k, v in NOVOS.items()})
     bokun_lcx.montar_venda = montar_venda
-    print(f"[BOKUN] passeios mapeados: {len(bokun_lcx.PASSEIOS)}")
+    bokun_lcx.passeio_lcx = passeio_lcx
+    bokun_lcx._feitas.update(JA_LANCADAS)
+    print(f"[BOKUN] passeios mapeados: {len(bokun_lcx.PASSEIOS)}, reservas travadas: {len(JA_LANCADAS)}")
