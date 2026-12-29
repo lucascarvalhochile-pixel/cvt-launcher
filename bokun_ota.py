@@ -33,6 +33,8 @@ PARES = [
     ("1393872", "1393873"),  # Ancestral Atacama
     ("1393290", "1393871"),  # City Tour Climatizado Completo
     ("1394127", "1394128"),  # City Tour Climatizado
+    ("1242609", "1242609T"),  # Subwing (um produto so na Bokun)
+    ("1396984", "1396984T"),  # Caiaque transparente (um produto so na Bokun)
 ]
 # (passeio da Bokun, data) -> evento com cadastro proprio no LCX
 EVENTOS = {("1393270", "2027-01-01"): ("1169", "cmp4gcpbr00ajl704j13vn5yf", "Chile", "Santiago")}  # Sunset LC Ano Novo
